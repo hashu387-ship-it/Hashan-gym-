@@ -2,7 +2,7 @@
 // https://github.com/cihataykas/talktofit-3d-exercises (MIT) into public/3d/.
 // Only the male body, and only the rigs and equipment those clips name.
 // Usage: node scripts/import-3d.mjs /path/to/talktofit-3d-exercises
-import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
 const repo = process.argv[2];
@@ -17,9 +17,13 @@ const map = JSON.parse(readFileSync('src/plan/motion3d-map.json', 'utf8'));
 const catalog = JSON.parse(readFileSync(join(src, 'catalog.json'), 'utf8'));
 const byId = new Map(catalog.map((e) => [e.id, e]));
 
-rmSync('public/3d', { recursive: true, force: true });
+// Posters in public/3d/posters are rendered by scripts/posters.mjs and stay. A file that is missing
+// from a partial checkout is kept when an earlier import already brought it in.
+const used = new Set();
 const copy = (rel) => {
   const to = join(out, rel);
+  used.add(to);
+  if (!existsSync(join(src, rel)) && existsSync(to)) return;
   mkdirSync(dirname(to), { recursive: true });
   copyFileSync(join(src, rel), to);
 };
@@ -39,8 +43,8 @@ for (const [ours, theirs] of Object.entries(map)) {
   const e = byId.get(theirs);
   if (!e) throw new Error(`No 3D exercise "${theirs}" for "${ours}"`);
   const rel = `clips/${theirs}-${SEX}.bin`;
-  const h = clipHeader(join(src, rel));
   copy(rel);
+  const h = clipHeader(join(out, rel));
   rigs.add(h.rig);
   for (const name of [h.prop, h.stationary, ...(h.pieces ?? []).map((p) => p[0]), ...(h.rigid ?? [])]) {
     if (name) equipment.add(name);
@@ -52,6 +56,9 @@ for (const q of equipment) for (const ext of ['json', 'bin']) copy(`equipment/${
 copy(`skins/${SEX}.jpg`);
 const usesGym3d = [...equipment].some((q) => q.startsWith('gym-'));
 if (usesGym3d) copy('equipment/gym3d-LICENSE.txt');
+for (const dir of ['clips', 'rigs', 'equipment', 'skins']) {
+  for (const f of readdirSync(join(out, dir))) if (!used.has(join(out, dir, f))) rmSync(join(out, dir, f));
+}
 copyFileSync(join(repo, 'LICENSE'), 'public/3d/LICENSE.txt');
 writeFileSync('src/plan/motion3d-catalog.json', JSON.stringify(entries, null, 1) + '\n');
 console.log(`${Object.keys(entries).length} clips, ${rigs.size} rigs, ${equipment.size} equipment pieces${usesGym3d ? ' (with gym3d licence)' : ''}`);

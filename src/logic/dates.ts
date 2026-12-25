@@ -66,3 +66,9 @@ export function riyadhTime(iso: string | Date): string {
 export function riyadhDateOf(iso: string | Date): string {
   return todayRiyadh(typeof iso === 'string' ? new Date(iso) : iso);
 }
+
+/** Minutes after midnight in Riyadh, for the day plan. */
+export function riyadhMinutes(now: Date = new Date()): number {
+  const t = new Date(now.getTime() + 3 * 3_600_000);
+  return t.getUTCHours() * 60 + t.getUTCMinutes() + t.getUTCSeconds() / 60;
+}

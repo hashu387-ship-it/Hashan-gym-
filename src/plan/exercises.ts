@@ -2,13 +2,11 @@ import type { ExerciseInfo } from './types';
 
 /**
  * Every exercise in the program and its swap alternatives.
- * `demo` points at public-domain start/end photos from free-exercise-db
- * (https://github.com/yuhonas/free-exercise-db, Unlicense), stored in public/demos/.
  */
 export const EXERCISES: ExerciseInfo[] = [
   // ---------- Upper A ----------
   {
-    id: 'bench-press', name: 'Barbell bench press', body: 'upper', demo: 'Barbell_Bench_Press_-_Medium_Grip',
+    id: 'bench-press', name: 'Barbell bench press', body: 'upper',
     start: { kg: 40, kind: 'bar' },
     muscles: 'Chest, front shoulders, triceps',
     how: [
@@ -20,7 +18,7 @@ export const EXERCISES: ExerciseInfo[] = [
     avoid: ['Bouncing the bar off your chest.', 'Lifting your hips off the bench.'],
   },
   {
-    id: 'seated-cable-row', name: 'Seated cable row', body: 'upper', demo: 'Seated_Cable_Rows',
+    id: 'seated-cable-row', name: 'Seated cable row', body: 'upper',
     start: { kg: 35, kind: 'machine' },
     muscles: 'Middle back, lats, biceps',
     how: [
@@ -32,7 +30,7 @@ export const EXERCISES: ExerciseInfo[] = [
     avoid: ['Rocking far back to swing the weight.', 'Shrugging shoulders up to your ears.'],
   },
   {
-    id: 'incline-db-press', name: 'Incline dumbbell press', body: 'upper', demo: 'Incline_Dumbbell_Press',
+    id: 'incline-db-press', name: 'Incline dumbbell press', body: 'upper',
     start: { kg: 14, kind: 'each' },
     muscles: 'Upper chest, front shoulders, triceps',
     how: [
@@ -44,7 +42,7 @@ export const EXERCISES: ExerciseInfo[] = [
     avoid: ['Setting the bench too steep (it turns into a shoulder press).', 'Clanging the dumbbells together at the top.'],
   },
   {
-    id: 'db-shoulder-press', name: 'Seated dumbbell shoulder press', body: 'upper', demo: 'Seated_Dumbbell_Press',
+    id: 'db-shoulder-press', name: 'Seated dumbbell shoulder press', body: 'upper',
     start: { kg: 10, kind: 'each' },
     muscles: 'Shoulders, triceps',
     how: [
@@ -56,7 +54,7 @@ export const EXERCISES: ExerciseInfo[] = [
     avoid: ['Arching your lower back off the pad.', 'Lowering the weights too far behind your head.'],
   },
   {
-    id: 'lateral-raise', name: 'Lateral raise', body: 'upper', demo: 'Side_Lateral_Raise',
+    id: 'lateral-raise', name: 'Lateral raise', body: 'upper',
     start: { kg: 5, kind: 'each' },
     muscles: 'Side shoulders',
     how: [
@@ -68,7 +66,7 @@ export const EXERCISES: ExerciseInfo[] = [
     avoid: ['Swinging the body to lift heavy weights.', 'Raising hands above shoulder height.'],
   },
   {
-    id: 'rope-pushdown', name: 'Triceps rope pushdown', body: 'upper', demo: 'Triceps_Pushdown_-_Rope_Attachment',
+    id: 'rope-pushdown', name: 'Triceps rope pushdown', body: 'upper',
     start: { kg: 15, kind: 'machine' },
     muscles: 'Triceps',
     how: [
@@ -82,7 +80,7 @@ export const EXERCISES: ExerciseInfo[] = [
 
   // ---------- Lower A ----------
   {
-    id: 'back-squat', name: 'Back squat', body: 'lower', demo: 'Barbell_Squat',
+    id: 'back-squat', name: 'Back squat', body: 'lower',
     start: { kg: 40, kind: 'bar' },
     muscles: 'Thighs, glutes, lower back',
     how: [
@@ -94,7 +92,7 @@ export const EXERCISES: ExerciseInfo[] = [
     avoid: ['Knees caving inward.', 'Heels lifting or chest dropping forward.'],
   },
   {
-    id: 'db-rdl', name: 'Dumbbell Romanian deadlift', body: 'lower', demo: 'Stiff-Legged_Dumbbell_Deadlift',
+    id: 'db-rdl', name: 'Dumbbell Romanian deadlift', body: 'lower',
     start: { kg: 14, kind: 'each' },
     muscles: 'Hamstrings, glutes, lower back',
     how: [
@@ -106,7 +104,7 @@ export const EXERCISES: ExerciseInfo[] = [
     avoid: ['Rounding your back.', 'Bending the knees so much it becomes a squat.'],
   },
   {
-    id: 'leg-press', name: 'Leg press', body: 'lower', demo: 'Leg_Press',
+    id: 'leg-press', name: 'Leg press', body: 'lower',
     start: { kg: 60, kind: 'machine' },
     muscles: 'Thighs, glutes',
     how: [
@@ -118,7 +116,7 @@ export const EXERCISES: ExerciseInfo[] = [
     avoid: ['Lower back lifting off the pad at the bottom.', 'Locking the knees hard at the top.'],
   },
   {
-    id: 'lying-leg-curl', name: 'Lying leg curl', body: 'lower', demo: 'Lying_Leg_Curls',
+    id: 'lying-leg-curl', name: 'Lying leg curl', body: 'lower',
     start: { kg: 20, kind: 'machine' },
     muscles: 'Hamstrings',
     how: [
@@ -130,7 +128,7 @@ export const EXERCISES: ExerciseInfo[] = [
     avoid: ['Hips lifting off the bench.', 'Dropping the weight quickly.'],
   },
   {
-    id: 'standing-calf', name: 'Standing calf raise', body: 'lower', demo: 'Standing_Calf_Raises',
+    id: 'standing-calf', name: 'Standing calf raise', body: 'lower',
     start: { kg: 40, kind: 'machine' },
     muscles: 'Calves',
     how: [
@@ -142,7 +140,7 @@ export const EXERCISES: ExerciseInfo[] = [
     avoid: ['Bouncing quickly with a short range.', 'Bending the knees to help.'],
   },
   {
-    id: 'plank', name: 'Plank', body: 'core', demo: 'Plank',
+    id: 'plank', name: 'Plank', body: 'core',
     muscles: 'Stomach, core',
     how: [
       'Forearms on the floor, elbows under shoulders.',
@@ -155,7 +153,7 @@ export const EXERCISES: ExerciseInfo[] = [
 
   // ---------- Upper B ----------
   {
-    id: 'lat-pulldown', name: 'Lat pulldown', body: 'upper', demo: 'Wide-Grip_Lat_Pulldown',
+    id: 'lat-pulldown', name: 'Lat pulldown', body: 'upper',
     start: { kg: 40, kind: 'machine' },
     muscles: 'Lats, upper back, biceps',
     how: [
@@ -167,7 +165,7 @@ export const EXERCISES: ExerciseInfo[] = [
     avoid: ['Pulling the bar behind your neck.', 'Leaning far back and yanking with body weight.'],
   },
   {
-    id: 'chest-supported-row', name: 'Chest-supported row', body: 'upper', demo: 'Dumbbell_Incline_Row',
+    id: 'chest-supported-row', name: 'Chest-supported row', body: 'upper',
     start: { kg: 12, kind: 'each' },
     muscles: 'Middle back, rear shoulders, biceps',
     how: [
@@ -179,7 +177,7 @@ export const EXERCISES: ExerciseInfo[] = [
     avoid: ['Lifting your chest off the pad.', 'Shrugging instead of rowing.'],
   },
   {
-    id: 'machine-chest-press', name: 'Machine chest press', body: 'upper', demo: 'Machine_Bench_Press',
+    id: 'machine-chest-press', name: 'Machine chest press', body: 'upper',
     start: { kg: 30, kind: 'machine' },
     muscles: 'Chest, front shoulders, triceps',
     how: [
@@ -191,7 +189,7 @@ export const EXERCISES: ExerciseInfo[] = [
     avoid: ['Seat set too low or too high.', 'Letting the weight stack slam.'],
   },
   {
-    id: 'face-pull', name: 'Face pull', body: 'upper', demo: 'Face_Pull',
+    id: 'face-pull', name: 'Face pull', body: 'upper',
     start: { kg: 12.5, kind: 'machine' },
     muscles: 'Rear shoulders, upper back',
     how: [
@@ -203,7 +201,7 @@ export const EXERCISES: ExerciseInfo[] = [
     avoid: ['Using too much weight and leaning back.', 'Letting elbows drop low.'],
   },
   {
-    id: 'db-curl', name: 'Dumbbell curl', body: 'upper', demo: 'Dumbbell_Bicep_Curl',
+    id: 'db-curl', name: 'Dumbbell curl', body: 'upper',
     start: { kg: 8, kind: 'each' },
     muscles: 'Biceps',
     how: [
@@ -215,7 +213,7 @@ export const EXERCISES: ExerciseInfo[] = [
     avoid: ['Swinging your back to lift.', 'Elbows moving forward.'],
   },
   {
-    id: 'hammer-curl', name: 'Hammer curl', body: 'upper', demo: 'Hammer_Curls',
+    id: 'hammer-curl', name: 'Hammer curl', body: 'upper',
     start: { kg: 8, kind: 'each' },
     muscles: 'Biceps, forearms',
     how: [
@@ -229,7 +227,7 @@ export const EXERCISES: ExerciseInfo[] = [
 
   // ---------- Lower B ----------
   {
-    id: 'trap-bar-deadlift', name: 'Trap bar deadlift', body: 'lower', demo: 'Trap_Bar_Deadlift',
+    id: 'trap-bar-deadlift', name: 'Trap bar deadlift', body: 'lower',
     start: { kg: 60, kind: 'bar' },
     muscles: 'Glutes, thighs, hamstrings, back',
     how: [
@@ -241,7 +239,7 @@ export const EXERCISES: ExerciseInfo[] = [
     avoid: ['Rounding the lower back.', 'Jerking the bar off the floor.'],
   },
   {
-    id: 'bulgarian-split-squat', name: 'Bulgarian split squat', body: 'lower', demo: 'Split_Squat_with_Dumbbells',
+    id: 'bulgarian-split-squat', name: 'Bulgarian split squat', body: 'lower',
     muscles: 'Thighs, glutes',
     how: [
       'Stand about two steps in front of a bench. Put the top of your back foot on the bench.',
@@ -252,7 +250,7 @@ export const EXERCISES: ExerciseInfo[] = [
     avoid: ['Front knee caving inward.', 'Standing too close to the bench.'],
   },
   {
-    id: 'hip-thrust', name: 'Hip thrust', body: 'lower', demo: 'Barbell_Hip_Thrust',
+    id: 'hip-thrust', name: 'Hip thrust', body: 'lower',
     start: { kg: 40, kind: 'bar' },
     muscles: 'Glutes, hamstrings',
     how: [
@@ -264,7 +262,7 @@ export const EXERCISES: ExerciseInfo[] = [
     avoid: ['Arching the lower back at the top.', 'Pushing through your toes instead of heels.'],
   },
   {
-    id: 'leg-extension', name: 'Leg extension', body: 'lower', demo: 'Leg_Extensions',
+    id: 'leg-extension', name: 'Leg extension', body: 'lower',
     start: { kg: 25, kind: 'machine' },
     muscles: 'Front thighs',
     how: [
@@ -276,7 +274,7 @@ export const EXERCISES: ExerciseInfo[] = [
     avoid: ['Kicking the weight up fast.', 'Lifting your hips off the seat.'],
   },
   {
-    id: 'seated-calf', name: 'Seated calf raise', body: 'lower', demo: 'Seated_Calf_Raise',
+    id: 'seated-calf', name: 'Seated calf raise', body: 'lower',
     start: { kg: 20, kind: 'machine' },
     muscles: 'Calves (lower part)',
     how: [
@@ -288,7 +286,7 @@ export const EXERCISES: ExerciseInfo[] = [
     avoid: ['Bouncing.', 'Only moving through half the range.'],
   },
   {
-    id: 'cable-crunch', name: 'Cable crunch', body: 'core', demo: 'Cable_Crunch',
+    id: 'cable-crunch', name: 'Cable crunch', body: 'core',
     start: { kg: 25, kind: 'machine' },
     muscles: 'Stomach',
     how: [
@@ -302,7 +300,7 @@ export const EXERCISES: ExerciseInfo[] = [
 
   // ---------- Thursday circuit ----------
   {
-    id: 'goblet-squat', name: 'Goblet squat', body: 'lower', demo: 'Goblet_Squat',
+    id: 'goblet-squat', name: 'Goblet squat', body: 'lower',
     start: { kg: 16, kind: 'single' },
     muscles: 'Thighs, glutes, core',
     how: [
@@ -314,7 +312,7 @@ export const EXERCISES: ExerciseInfo[] = [
     avoid: ['Heels lifting.', 'Leaning forward and letting the weight pull you down.'],
   },
   {
-    id: 'push-up', name: 'Push-up', body: 'upper', demo: 'Pushups',
+    id: 'push-up', name: 'Push-up', body: 'upper',
     muscles: 'Chest, shoulders, triceps, core',
     how: [
       'Hands a little wider than shoulders, body straight from head to heels.',
@@ -325,7 +323,7 @@ export const EXERCISES: ExerciseInfo[] = [
     avoid: ['Hips sagging.', 'Elbows flaring straight out to the sides.'],
   },
   {
-    id: 'one-arm-db-row', name: 'One-arm dumbbell row', body: 'upper', demo: 'One-Arm_Dumbbell_Row',
+    id: 'one-arm-db-row', name: 'One-arm dumbbell row', body: 'upper',
     start: { kg: 16, kind: 'single' },
     muscles: 'Lats, middle back, biceps',
     how: [
@@ -337,7 +335,7 @@ export const EXERCISES: ExerciseInfo[] = [
     avoid: ['Twisting your body to lift.', 'Rounding your back.'],
   },
   {
-    id: 'kb-swing', name: 'Kettlebell swing', body: 'full', demo: 'One-Arm_Kettlebell_Swings',
+    id: 'kb-swing', name: 'Kettlebell swing', body: 'full',
     start: { kg: 16, kind: 'single' },
     muscles: 'Glutes, hamstrings, back, core',
     how: [
@@ -349,7 +347,7 @@ export const EXERCISES: ExerciseInfo[] = [
     avoid: ['Squatting instead of hinging at the hips.', 'Lifting the bell with your arms.'],
   },
   {
-    id: 'farmer-carry', name: 'Farmer carry', body: 'full', demo: 'Farmers_Walk',
+    id: 'farmer-carry', name: 'Farmer carry', body: 'full',
     start: { kg: 20, kind: 'each' },
     muscles: 'Grip, shoulders, core, legs',
     how: [
@@ -361,7 +359,7 @@ export const EXERCISES: ExerciseInfo[] = [
     avoid: ['Leaning to one side.', 'Shrugging shoulders up.'],
   },
   {
-    id: 'dead-bug', name: 'Dead bug', body: 'core', demo: 'Dead_Bug',
+    id: 'dead-bug', name: 'Dead bug', body: 'core',
     muscles: 'Deep stomach muscles',
     how: [
       'Lie on your back, arms pointing at the ceiling, knees bent at 90 degrees above your hips.',
@@ -372,7 +370,7 @@ export const EXERCISES: ExerciseInfo[] = [
     avoid: ['Lower back lifting off the floor.', 'Moving fast.'],
   },
   {
-    id: 'side-plank', name: 'Side plank', body: 'core', demo: 'Side_Bridge',
+    id: 'side-plank', name: 'Side plank', body: 'core',
     muscles: 'Side of stomach (obliques), core',
     how: [
       'Lie on your side with your forearm under your shoulder.',
@@ -385,7 +383,7 @@ export const EXERCISES: ExerciseInfo[] = [
 
   // ---------- Alternatives ----------
   {
-    id: 'db-bench', name: 'Dumbbell bench press', body: 'upper', demo: 'Dumbbell_Bench_Press',
+    id: 'db-bench', name: 'Dumbbell bench press', body: 'upper',
     start: { kg: 16, kind: 'each' },
     muscles: 'Chest, front shoulders, triceps',
     how: [
@@ -397,7 +395,7 @@ export const EXERCISES: ExerciseInfo[] = [
     avoid: ['Dropping the dumbbells too low.', 'Lifting hips off the bench.'],
   },
   {
-    id: 'hack-squat', name: 'Hack squat', body: 'lower', demo: 'Hack_Squat',
+    id: 'hack-squat', name: 'Hack squat', body: 'lower',
     start: { kg: 40, kind: 'machine' },
     muscles: 'Thighs, glutes',
     how: [
@@ -409,7 +407,7 @@ export const EXERCISES: ExerciseInfo[] = [
     avoid: ['Heels lifting.', 'Locking knees hard at the top.'],
   },
   {
-    id: 'smith-squat', name: 'Smith machine squat', body: 'lower', demo: 'Smith_Machine_Squat',
+    id: 'smith-squat', name: 'Smith machine squat', body: 'lower',
     start: { kg: 30, kind: 'bar' },
     muscles: 'Thighs, glutes',
     how: [
@@ -421,7 +419,7 @@ export const EXERCISES: ExerciseInfo[] = [
     avoid: ['Feet too far back.', 'Knees caving inward.'],
   },
   {
-    id: 'assisted-pullup', name: 'Assisted pull-up', body: 'upper', demo: 'Band_Assisted_Pull-Up',
+    id: 'assisted-pullup', name: 'Assisted pull-up', body: 'upper',
     start: { kg: 40, kind: 'assist' },
     muscles: 'Lats, upper back, biceps',
     how: [
@@ -433,7 +431,7 @@ export const EXERCISES: ExerciseInfo[] = [
     avoid: ['Kicking your legs.', 'Half reps that stop before arms are straight.'],
   },
   {
-    id: 'single-arm-pulldown', name: 'Single-arm pulldown', body: 'upper', demo: 'One_Arm_Lat_Pulldown',
+    id: 'single-arm-pulldown', name: 'Single-arm pulldown', body: 'upper',
     start: { kg: 15, kind: 'machine' },
     muscles: 'Lats',
     how: [
@@ -445,7 +443,7 @@ export const EXERCISES: ExerciseInfo[] = [
     avoid: ['Twisting the body to pull.', 'Shrugging.'],
   },
   {
-    id: 'deadlift', name: 'Conventional deadlift', body: 'lower', demo: 'Barbell_Deadlift',
+    id: 'deadlift', name: 'Conventional deadlift', body: 'lower',
     start: { kg: 60, kind: 'bar' },
     muscles: 'Glutes, hamstrings, back, thighs',
     how: [
@@ -457,7 +455,7 @@ export const EXERCISES: ExerciseInfo[] = [
     avoid: ['Rounding the back.', 'Bar drifting away from your legs.'],
   },
   {
-    id: 'barbell-rdl', name: 'Barbell Romanian deadlift', body: 'lower', demo: 'Romanian_Deadlift',
+    id: 'barbell-rdl', name: 'Barbell Romanian deadlift', body: 'lower',
     start: { kg: 40, kind: 'bar' },
     muscles: 'Hamstrings, glutes',
     how: [
@@ -469,7 +467,7 @@ export const EXERCISES: ExerciseInfo[] = [
     avoid: ['Rounding the back.', 'Letting the bar move away from your legs.'],
   },
   {
-    id: 'tbar-row', name: 'T-bar row', body: 'upper', demo: 'T-Bar_Row_with_Handle',
+    id: 'tbar-row', name: 'T-bar row', body: 'upper',
     start: { kg: 20, kind: 'bar' },
     muscles: 'Middle back, lats',
     how: [
@@ -481,7 +479,7 @@ export const EXERCISES: ExerciseInfo[] = [
     avoid: ['Standing up as you row.', 'Rounding your back.'],
   },
   {
-    id: 'machine-row', name: 'Machine row', body: 'upper', demo: 'Leverage_Iso_Row',
+    id: 'machine-row', name: 'Machine row', body: 'upper',
     start: { kg: 30, kind: 'machine' },
     muscles: 'Middle back, lats',
     how: [
@@ -493,7 +491,7 @@ export const EXERCISES: ExerciseInfo[] = [
     avoid: ['Leaning away from the pad.', 'Jerking the handles.'],
   },
   {
-    id: 'seated-leg-curl', name: 'Seated leg curl', body: 'lower', demo: 'Seated_Leg_Curl',
+    id: 'seated-leg-curl', name: 'Seated leg curl', body: 'lower',
     start: { kg: 25, kind: 'machine' },
     muscles: 'Hamstrings',
     how: [
@@ -505,7 +503,7 @@ export const EXERCISES: ExerciseInfo[] = [
     avoid: ['Thigh pad left loose.', 'Moving fast.'],
   },
   {
-    id: 'glute-bridge', name: 'Glute bridge', body: 'lower', demo: 'Barbell_Glute_Bridge',
+    id: 'glute-bridge', name: 'Glute bridge', body: 'lower',
     start: { kg: 40, kind: 'bar' },
     muscles: 'Glutes, hamstrings',
     how: [
@@ -517,7 +515,7 @@ export const EXERCISES: ExerciseInfo[] = [
     avoid: ['Arching the lower back.', 'Feet too far from your body.'],
   },
   {
-    id: 'cable-pull-through', name: 'Cable pull-through', body: 'lower', demo: 'Pull_Through',
+    id: 'cable-pull-through', name: 'Cable pull-through', body: 'lower',
     start: { kg: 20, kind: 'machine' },
     muscles: 'Glutes, hamstrings',
     how: [
@@ -529,7 +527,7 @@ export const EXERCISES: ExerciseInfo[] = [
     avoid: ['Squatting instead of hinging.', 'Pulling with the arms.'],
   },
   {
-    id: 'walking-lunge', name: 'Walking lunge', body: 'lower', demo: 'Bodyweight_Walking_Lunge',
+    id: 'walking-lunge', name: 'Walking lunge', body: 'lower',
     muscles: 'Thighs, glutes',
     how: [
       'Stand tall, dumbbells at your sides if you use them.',
@@ -540,7 +538,7 @@ export const EXERCISES: ExerciseInfo[] = [
     avoid: ['Short steps that push the front knee far forward.', 'Back knee slamming the floor.'],
   },
   {
-    id: 'step-up', name: 'Dumbbell step-up', body: 'lower', demo: 'Dumbbell_Step_Ups',
+    id: 'step-up', name: 'Dumbbell step-up', body: 'lower',
     start: { kg: 8, kind: 'each' },
     muscles: 'Thighs, glutes',
     how: [
@@ -552,7 +550,7 @@ export const EXERCISES: ExerciseInfo[] = [
     avoid: ['Pushing off with the back foot.', 'Box too high.'],
   },
   {
-    id: 'incline-push-up', name: 'Incline push-up', body: 'upper', demo: 'Incline_Push-Up',
+    id: 'incline-push-up', name: 'Incline push-up', body: 'upper',
     muscles: 'Chest, shoulders, triceps',
     how: [
       'Put your hands on a bench or the edge of a box, a little wider than shoulders.',
@@ -565,7 +563,7 @@ export const EXERCISES: ExerciseInfo[] = [
 
   // ---------- Cardio ----------
   {
-    id: 'incline-walk', name: 'Incline treadmill walk', body: 'full', demo: 'Walking_Treadmill',
+    id: 'incline-walk', name: 'Incline treadmill walk', body: 'full',
     muscles: 'Heart, legs, fat burning',
     how: [
       'Set incline to 8-12 percent and speed to 5-5.5 km/h.',
@@ -576,7 +574,7 @@ export const EXERCISES: ExerciseInfo[] = [
     avoid: ['Holding the rails, which takes the work away.', 'Going so fast you cannot talk.'],
   },
   {
-    id: 'stationary-bike', name: 'Stationary bike', body: 'full', demo: 'Bicycling_Stationary',
+    id: 'stationary-bike', name: 'Stationary bike', body: 'full',
     muscles: 'Heart, legs',
     how: [
       'Set the seat so your knee is only slightly bent at the bottom of the pedal.',
@@ -587,7 +585,7 @@ export const EXERCISES: ExerciseInfo[] = [
     avoid: ['Seat too low.', 'Resistance so low you bounce in the saddle.'],
   },
   {
-    id: 'elliptical', name: 'Elliptical', body: 'full', demo: 'Elliptical_Trainer',
+    id: 'elliptical', name: 'Elliptical', body: 'full',
     muscles: 'Heart, legs, arms',
     how: [
       'Step on, hold the moving handles and start pedalling.',
@@ -602,7 +600,3 @@ export const EXERCISES: ExerciseInfo[] = [
 export const EXERCISE_BY_ID: Record<string, ExerciseInfo> = Object.fromEntries(
   EXERCISES.map((e) => [e.id, e]),
 );
-
-export function demoFrames(e: ExerciseInfo): [string, string] {
-  return [`/demos/${e.demo}/0.jpg`, `/demos/${e.demo}/1.jpg`];
-}

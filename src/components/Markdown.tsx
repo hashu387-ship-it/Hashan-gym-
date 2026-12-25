@@ -40,15 +40,15 @@ export function Markdown({ source }: { source: string }) {
       i++;
       while (i < lines.length && !lines[i].trim().startsWith('```')) body.push(lines[i++].trim());
       i++;
-      blocks.push(<pre key={k++} className="card flat small" style={{ whiteSpace: 'pre-wrap', overflowX: 'auto' }}>{body.join('\n')}</pre>);
+      blocks.push(<pre key={k++}>{body.join('\n')}</pre>);
       continue;
     }
-    if (/^---+$/.test(trimmed)) { blocks.push(<hr key={k++} style={{ border: 0, borderTop: '1px solid var(--line)', margin: '16px 0' }} />); i++; continue; }
+    if (/^---+$/.test(trimmed)) { blocks.push(<hr key={k++} />); i++; continue; }
     const h = /^(#{1,4})\s+(.*)$/.exec(trimmed);
     if (h) {
       const level = h[1].length;
       const content = inline(h[2], k);
-      blocks.push(level <= 2 ? <h2 key={k++} style={{ marginTop: 16 }}>{content}</h2> : <h3 key={k++} style={{ marginTop: 14 }}>{content}</h3>);
+      blocks.push(level <= 2 ? <h2 key={k++}>{content}</h2> : <h3 key={k++}>{content}</h3>);
       i++;
       continue;
     }
@@ -58,7 +58,7 @@ export function Markdown({ source }: { source: string }) {
       const head = cells(rows[0]);
       const body = rows.slice(2).map(cells);
       blocks.push(
-        <div key={k++} className="table-wrap" style={{ margin: '8px 0' }}>
+        <div key={k++} className="table-wrap">
           <table className="md">
             <thead><tr>{head.map((c, j) => <th key={j}>{inline(c, j)}</th>)}</tr></thead>
             <tbody>{body.map((r, ri) => <tr key={ri}>{r.map((c, j) => <td key={j}>{inline(c, j)}</td>)}</tr>)}</tbody>
@@ -70,7 +70,7 @@ export function Markdown({ source }: { source: string }) {
     if (trimmed.startsWith('>')) {
       const q: string[] = [];
       while (i < lines.length && lines[i].trim().startsWith('>')) q.push(lines[i++].trim().replace(/^>\s?/, ''));
-      blocks.push(<div key={k++} className="banner warn">{inline(q.join(' '), k)}</div>);
+      blocks.push(<div key={k++} className="note">{inline(q.join(' '), k)}</div>);
       continue;
     }
     const ordered = /^\d+\.\s/.test(trimmed);

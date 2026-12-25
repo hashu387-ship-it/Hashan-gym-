@@ -1,4 +1,5 @@
 import { db as defaultDb, type FitDB, type Photo } from './db';
+import { getSettings } from './queries';
 
 export const BACKUP_APP = 'hashan-fit';
 /** Version 2 adds body photos (base64). Version 1 files still restore. */
@@ -59,7 +60,7 @@ export function backupCounts(f: BackupFile): Record<AllTables, number> {
   return { ...(Object.fromEntries(TABLES.map((t) => [t, f.tables[t].length])) as Record<TableName, number>), photos: f.tables.photos?.length ?? 0 };
 }
 
-/** Replaces all data with the backup. Nothing changes if validation fails. */
+/** Replaces all data with the backup. Nothing changes if validation fails. A file without photos leaves the photos on the phone alone. */
 export async function importBackup(data: unknown, db: FitDB = defaultDb): Promise<Record<AllTables, number>> {
   const f = validateBackup(data);
   const photos: Photo[] = (f.tables.photos ?? []).map(({ base64, ...rest }) => ({ ...rest, bytes: fromBase64(base64) }));
@@ -68,8 +69,12 @@ export async function importBackup(data: unknown, db: FitDB = defaultDb): Promis
       await db.table(t).clear();
       await db.table(t).bulkPut(f.tables[t]);
     }
-    await db.photos.clear();
-    await db.photos.bulkPut(photos);
+    if (f.tables.photos) {
+      await db.photos.clear();
+      await db.photos.bulkPut(photos);
+    }
+    // Settings from an older plan, or none at all, are completed here, so the open app can go on at once.
+    await getSettings(db);
   });
   return backupCounts(f);
 }

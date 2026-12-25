@@ -41,3 +41,18 @@ export const IconStar = (p: P) => <svg {...base(p)}><path d="m12 3.5 2.6 5.3 5.9
 export const IconCamera = (p: P) => <svg {...base(p)}><path d="M4 8.5A1.5 1.5 0 0 1 5.5 7h2l1.5-2h6l1.5 2h2A1.5 1.5 0 0 1 20 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5z" /><circle cx="12" cy="13" r="3.5" /></svg>;
 export const IconSpeaker = (p: P) => <svg {...base(p)}><path d="M4 10v4h4l5 4V6L8 10zM16.5 9a4 4 0 0 1 0 6M19 6.5a7.5 7.5 0 0 1 0 11" /></svg>;
 export const IconTarget = (p: P) => <svg {...base(p)}><circle cx="12" cy="12" r="8.5" /><circle cx="12" cy="12" r="4.5" /><circle cx="12" cy="12" r="0.8" fill="currentColor" /></svg>;
+export const IconClose = (p: P) => <svg {...base(p)}><path d="M6 6l12 12M18 6 6 18" /></svg>;
+export const IconBody = (p: P) => <svg {...base(p)}><circle cx="12" cy="4.6" r="2.1" /><path d="M12 8.5c-2.4 0-4.6.6-5.6 1.6L4.8 15M12 8.5c2.4 0 4.6.6 5.6 1.6l1.6 4.9M8.8 10.2l.7 5.3L8.4 21M15.2 10.2l-.7 5.3L15.6 21M9.5 15.5h5" /></svg>;
+export const IconPulse = (p: P) => <svg {...base(p)}><path d="M3 12.5h4l2-6 4 12 2.6-8 1.4 2H21" /></svg>;
+export const IconDay = (p: P) => <svg {...base(p)}><circle cx="12" cy="12" r="3.8" /><path d="M12 3.5v2M12 18.5v2M3.5 12h2M18.5 12h2M6 6l1.4 1.4M16.6 16.6 18 18M18 6l-1.4 1.4M7.4 16.6 6 18" /></svg>;
+export const IconPause = (p: P) => <svg {...base(p)}><path d="M8.5 6v12M15.5 6v12" strokeWidth={3} /></svg>;
+export const IconSkip = (p: P) => <svg {...base(p)}><path d="M6 6v12l8-6zM17.5 6v12" /></svg>;
+export const IconBack = (p: P) => <svg {...base(p)}><path d="M18 6v12l-8-6zM6.5 6v12" /></svg>;
+export const IconSync = (p: P) => <svg {...base(p)}><path d="M20 11a8 8 0 0 0-14.3-4.3L4 8.5M4 4v4.5h4.5M4 13a8 8 0 0 0 14.3 4.3l1.7-1.8M20 20v-4.5h-4.5" /></svg>;
+export const IconLock = (p: P) => <svg {...base(p)}><rect x="5.5" y="10.5" width="13" height="9.5" rx="2.5" /><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" /></svg>;
+export const IconLung = (p: P) => <svg {...base(p)}><path d="M12 4v8M12 12c-1.2-2-2-3-3.2-3C6.5 9 4.5 13 4.5 17c0 2 1 3 2.5 3 2.5 0 5-1 5-4.500zM12 12c1.200-2 2-3 3.200-3 2.300 0 4.300 4 4.300 8 0 2-1 3-2.500 3-2.500 0-5-1-5-4.500" /></svg>;
+export const IconDrop = (p: P) => <svg {...base(p)}><path d="M12 3.500c3.500 4 6 7 6 10.500a6 6 0 0 1-12 0c0-3.500 2.500-6.500 6-10.500z" /></svg>;
+export const IconTemp = (p: P) => <svg {...base(p)}><path d="M10 13.500V5.500a2 2 0 0 1 4 0v8a4 4 0 1 1-4 0zM12 9v7" /></svg>;
+export const IconRoute = (p: P) => <svg {...base(p)}><circle cx="6" cy="18" r="2" /><circle cx="18" cy="6" r="2" /><path d="M8 18h7a3.500 3.500 0 0 0 0-7H9a3.500 3.500 0 0 1 0-7h7" /></svg>;
+export const IconStairs = (p: P) => <svg {...base(p)}><path d="M4 19h4v-4h4v-4h4V7h4" /></svg>;
+export const IconChair = (p: P) => <svg {...base(p)}><path d="M7 4v9h9M7 13v7M16 13v7M11 9h4" /></svg>;

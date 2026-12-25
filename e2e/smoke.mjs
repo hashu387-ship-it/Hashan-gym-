@@ -1,159 +1,283 @@
-// Phone-size smoke test against `vite preview` (run `npm run build` first).
-// Uses the pre-installed Playwright: confirm breakfast, add food, open a how-to demo,
-// log a set with the voice coach on, see the badge, record a weigh-in, switch to Tamil and bigger text, export a backup.
+// Drives the built app in a real browser, first as a phone, then as a desktop (run `npm run build` first).
+// The clock stands on Tuesday 12 January 2027, 5:20 PM in Riyadh. Google Health is played by this script,
+// with a real zero, a measurement without data and a missing permission, so the app must tell the three apart.
 import { spawn } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
-const { chromium } = require('playwright');
+const { chromium, expect } = (() => {
+  const { chromium } = require('playwright');
+  return { chromium, expect: (ok, msg) => { if (!ok) throw new Error(msg); } };
+})();
 
 const PORT = 4173;
 const BASE = `http://localhost:${PORT}`;
+const NOW = new Date('2027-01-12T14:20:00Z');
+const SCOPE = 'https://www.googleapis.com/auth/googlehealth.';
 const shots = process.env.SHOTS_DIR;
 if (shots) mkdirSync(shots, { recursive: true });
 
-const server = spawn('npx', ['vite', 'preview', '--port', String(PORT), '--strictPort'], { stdio: 'ignore' });
-const fail = (msg) => { console.error(`FAIL: ${msg}`); server.kill(); process.exit(1); };
+const server = spawn('npx', ['vite', 'preview', '--port', String(PORT), '--strictPort'], { stdio: 'ignore', detached: true });
+const stop = () => { try { process.kill(-server.pid); } catch { /* already gone */ } };
 
 async function waitForServer() {
   for (let i = 0; i < 60; i++) {
     try { if ((await fetch(BASE)).ok) return; } catch { /* not up yet */ }
     await new Promise((r) => setTimeout(r, 250));
   }
-  fail('preview server did not start');
+  throw new Error('preview server did not start');
 }
 
-await waitForServer();
-const browser = await chromium.launch();
-const context = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, acceptDownloads: true });
-const page = await context.newPage();
+/** Answers like Google Health: 14 days of steps and calories, a real 0, nothing for floors, no permission for pulse. */
+async function fakeGoogle(context, log) {
+  await context.route('**/api/token', (r) => r.fulfill({ json: { access_token: 'test', expires_in: 3600, scope: `${SCOPE}activity_and_fitness.readonly ${SCOPE}sleep.readonly` } }));
+  await context.route('https://health.googleapis.com/**', (r) => {
+    const headers = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' };
+    if (r.request().method() === 'OPTIONS') return r.fulfill({ status: 204, headers });
+    const url = new URL(r.request().url());
+    const type = /dataTypes\/([^/]+)/.exec(url.pathname)?.[1];
+    log.add(type);
+    const days = (make) => ({ rollupDataPoints: Array.from({ length: 14 }, (_, i) => {
+      const d = new Date(Date.UTC(2026, 11, 30 + i));
+      return { civilStartTime: { date: { year: d.getUTCFullYear(), month: d.getUTCMonth() + 1, day: d.getUTCDate() }, time: {} }, ...make(i) };
+    }) });
+    if (url.pathname.endsWith(':rollUp')) return r.fulfill({ headers, json: { rollupDataPoints: type === 'steps' ? [{ startTime: '2027-01-12T05:00:00Z', steps: { countSum: '1200' } }] : [] } });
+    if (type === 'steps') return r.fulfill({ headers, json: days((i) => ({ steps: { countSum: String(6000 + i * 100) } })) });
+    if (type === 'total-calories') return r.fulfill({ headers, json: days((i) => ({ totalCalories: { kcalSum: 2300 + i } })) });
+    if (type === 'active-energy-burned') return r.fulfill({ headers, json: days(() => ({ activeEnergyBurned: { kcalSum: 0 } })) });
+    return r.fulfill({ headers, json: {} });
+  });
+}
+
+let browser;
+let page;
 const errors = [];
-page.on('pageerror', (e) => errors.push(String(e)));
-page.on('console', (m) => m.type() === 'error' && !m.text().includes('/api/') && !m.text().includes('404') && errors.push(m.text()));
+const shot = async (name) => shots && page.screenshot({ path: `${shots}/${name}.png` });
 
-const shot = async (name) => shots && page.screenshot({ path: `${shots}/${name}.png`, fullPage: false });
-
-try {
+async function open(options) {
+  const context = await browser.newContext({ colorScheme: 'dark', ...options });
+  const asked = new Set();
+  await fakeGoogle(context, asked);
+  page = await context.newPage();
+  page.setDefaultTimeout(15000);
+  page.on('pageerror', (e) => errors.push(String(e)));
+  page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+  await page.clock.setSystemTime(NOW);
   await page.goto(BASE);
-  // Welcome screen first
-  await page.getByRole('dialog', { name: 'Welcome to Hashan Fit' }).waitFor();
-  await shot('welcome');
-  await page.getByRole('button', { name: "Let's start" }).click();
-  await page.getByRole('heading', { name: 'Hashan' }).waitFor();
+  return { context, asked };
+}
 
-  // Breakfast in one tap
-  await page.getByRole('button', { name: /Add usual breakfast/ }).click();
-  await page.getByText('2-egg omelette').waitFor();
-
-  // Add tandoori chicken to lunch
-  await page.getByRole('button', { name: '+ Add food' }).nth(1).click();
-  await page.getByRole('searchbox', { name: 'Search food' }).fill('tandoori');
-  await page.getByRole('button', { name: 'Add Tandoori chicken' }).click();
-  await page.getByRole('button', { name: 'Close' }).click();
-  await page.getByRole('img', { name: 'Calories 950 of 1650' }).waitFor({ timeout: 3000 })
-    .catch(() => fail('expected 950 kcal of 1650 after breakfast + tandoori'));
-  // Motivation cards
-  await page.getByRole('region', { name: 'Energy balance' }).waitFor();
-  await page.getByRole('region', { name: /Today with your coach|Today's score/ }).waitFor();
-  await page.getByRole('region', { name: 'Streaks' }).waitFor();
-  await page.getByRole('region', { name: 'Goal 80 kg' }).waitFor();
-  await page.getByRole('button', { name: 'Hungry? Quick help' }).click();
-  await page.getByRole('dialog', { name: 'Hungry? Try these first' }).waitFor();
-  await page.getByRole('button', { name: 'Close' }).click();
-  await page.getByRole('button', { name: 'Add a glass' }).click();
-  await page.waitForTimeout(300);
-  await shot('today');
-
-  // Workout: pick Upper A, open how-to demo, log a set
-  await page.getByRole('button', { name: 'Workout', exact: true }).click();
-  await page.getByLabel('Session').selectOption('upperA');
-  await page.getByRole('heading', { name: 'Upper A' }).waitFor();
-  await page.getByRole('button', { name: 'How to' }).first().click();
-  const dialog = page.getByRole('dialog', { name: 'Barbell bench press' });
-  await dialog.waitFor();
-  await dialog.getByText('How to do it').waitFor();
-  // 3D model opens first (or falls back to photos when the browser has no WebGL)
-  await dialog.locator('.three-canvas, .demo').first().waitFor();
-  const clip = await fetch(`${BASE}/3d/data/clips/barbell-bench-press-male.bin`);
-  if (!clip.ok) fail('3D clip not served');
-  await dialog.getByRole('tab', { name: 'Photos' }).click();
-  const loaded = await dialog.locator('.demo img').first().evaluate((img) => img.complete && img.naturalWidth > 0);
-  if (!loaded) fail('demo image did not load');
-  // the demo loops: the end frame should become the visible one within ~1.2 s
-  await page.waitForFunction(() => document.querySelectorAll('.demo img')[1]?.style.opacity === '1', null, { timeout: 3000 })
-    .catch(() => fail('demo did not move to the end frame'));
-  await page.waitForTimeout(500);
-  await shot('howto');
-  await dialog.getByRole('button', { name: 'Close' }).click();
-
-  const voice = page.getByRole('button', { name: 'Voice coach' });
-  await voice.click();
-  await page.locator('.voice-toggle[aria-pressed="true"]').waitFor({ timeout: 3000 }).catch(() => fail('voice coach did not turn on'));
-  await page.getByLabel('Barbell bench press set 1 kg').fill('40');
-  await page.getByRole('button', { name: 'Set 1 done' }).first().click();
-  await page.getByRole('timer').waitFor();
-  if ((await page.getByRole('button', { name: 'Set 1 done' }).first().getAttribute('aria-pressed')) !== 'true') fail('set not ticked');
-  // First workout badge is celebrated once
+const button = (name, exact = true) => page.getByRole('button', { name, exact });
+const tab = async (name) => {
+  await page.getByRole('navigation').getByRole('button', { name, exact: true }).click();
+  await page.waitForTimeout(700);
+};
+/** New badges are celebrated on top of everything. */
+async function celebrate(expected) {
   const party = page.getByRole('dialog', { name: 'New badge!' });
-  await party.waitFor({ timeout: 4000 }).catch(() => fail('first workout badge not shown'));
-  await party.getByText('First workout').waitFor();
-  await shot('badge');
+  await party.waitFor();
+  if (expected) await party.getByText(expected).waitFor();
   await party.getByRole('button', { name: 'OK' }).click();
-  await shot('workout');
+  await party.waitFor({ state: 'detached' });
+}
 
-  // Progress: add a weigh-in
-  await page.getByRole('button', { name: 'Stats', exact: true }).click();
-  await page.getByRole('heading', { name: 'Statistics' }).waitFor();
-  await page.getByRole('button', { name: '+ Weigh-in' }).click();
-  await page.getByLabel('Weight', { exact: true }).fill('95.4');
-  await page.getByRole('button', { name: 'Save', exact: true }).click();
-  await page.getByText('95.4 kg', { exact: true }).first().waitFor();
-  await page.getByRole('region', { name: 'Badges' }).waitFor();
-  await page.getByRole('region', { name: 'Body check-in' }).waitFor();
-  await shot('progress');
+async function phone() {
+  const { context, asked } = await open({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, acceptDownloads: true, serviceWorkers: 'block' });
 
-  // Plan: backup export downloads a file
-  await page.getByRole('button', { name: 'Plan', exact: true }).click();
-  await page.getByRole('heading', { name: 'Plan', exact: true }).waitFor();
-  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Save backup' }).click()]);
-  if (!download.suggestedFilename().startsWith('hashan-fit-backup-')) fail('backup file name');
-  await shot('plan');
+  // First start
+  await button("Let's start").waitFor();
+  await page.locator('.body-canvas').waitFor();
+  await shot('1-welcome');
+  await button("Let's start").click();
+  await page.getByRole('heading', { name: 'Good evening, Hashan' }).waitFor();
 
-  // Tamil and bigger text
-  await page.getByRole('button', { name: 'தமிழ்' }).click();
+  // The day: usual breakfast in one tap, tandoori for lunch
+  const day = page.getByRole('region', { name: 'Your day' });
+  await button('Add usual breakfast', false).first().click();
+  await day.getByText('2-egg omelette').waitFor();
+  await day.getByRole('listitem').filter({ hasText: 'Lunch and a 10 minute walk' }).getByRole('button', { name: 'Add food' }).click();
+  const food = page.getByRole('dialog', { name: 'Add to Lunch' });
+  await food.getByRole('searchbox', { name: 'Search food' }).fill('tandoori');
+  await food.getByRole('button', { name: 'Add Tandoori chicken' }).click();
+  await food.getByRole('button', { name: 'Close' }).click();
+  await page.getByRole('region', { name: 'Energy balance' }).getByText('950').first().waitFor();
+  for (const name of ['Today with your coach', 'Streaks', 'Goal 80 kg']) await page.getByRole('region', { name }).waitFor();
+  await button('Hungry? Quick help').click();
+  await page.getByRole('dialog', { name: 'Hungry? Try these first' }).getByRole('button', { name: 'Close' }).click();
+
+  // Fuel: a glass of water
+  await tab('Fuel');
+  await button('+250 ml glass').last().click();
+  await page.getByText('1 of 12 glasses').waitFor();
+  await shot('2-fuel');
+
+  // Vitals: a number, a real zero, no data and a missing permission are four different things
+  await tab('Vitals');
+  await button('Sync now').last().click();
+  const row = (name) => page.locator('.vitals button').filter({ hasText: new RegExp(`^${name}`) });
+  await row('Steps').getByText('7,300').first().waitFor();
+  expect((await row('Active calories').textContent()).includes('From Fitbit'), 'a real zero must count as data');
+  await row('Active calories').getByText('0', { exact: true }).first().waitFor();
+  await row('Floors').getByText('No data').waitFor();
+  await row('Floors').getByText('Google Health sent nothing in the last 14 days').waitFor();
+  await row('Resting pulse').getByText('Permission missing', { exact: false }).waitFor();
+  expect(asked.size === 11 && !asked.has('heart-rate'), `expected 11 kinds of data and none without permission, asked for ${[...asked]}`);
+  await row('Steps').click();
+  const steps = page.getByRole('dialog', { name: 'Steps' });
+  await steps.getByText('Fitbit, through Google Health').waitFor();
+  await steps.getByRole('button', { name: 'Show as a table' }).last().click();
+  await steps.getByRole('cell', { name: '7,300' }).first().waitFor();
+  await shot('3-vital');
+  await steps.getByRole('button', { name: 'Close' }).click();
+
+  // Train: another session, the 3D figure, a mistake, and a set by hand
+  await tab('Train');
+  await page.getByLabel('Do a different session').selectOption('upperA');
+  await page.getByRole('heading', { name: 'Upper A' }).waitFor();
+  const press = page.locator('article').filter({ has: page.getByRole('heading', { name: 'Barbell bench press' }) });
+  await press.locator('.motion-host').evaluate((el) => el.scrollIntoView({ block: 'center' }));
+  await press.locator('.motion.live').waitFor();
+  await press.getByText('Lower to your chest, 3 s.', { exact: false }).waitFor();
+  for (const word of ['Rest', 'Breathing', 'Plates on each side', 'Warm-up sets first']) await press.getByText(word, { exact: true }).first().waitFor();
+  await press.locator('.mistakes .chip').first().click();
+  await press.locator('.verdict').waitFor();
+  await page.waitForTimeout(1200);
+  await shot('4-exercise');
+  await press.getByLabel('Barbell bench press set 1 kg').fill('40');
+  await press.getByRole('button', { name: 'press: Set 1 done' }).click();
+  await celebrate('First workout');
+  expect((await press.getByRole('button', { name: 'press: Set 1 done' }).getAttribute('aria-pressed')) === 'true', 'set not ticked');
+  await button('Voice coach', false).click();
+  await page.getByRole('button', { name: 'Voice coach: on' }).waitFor();
+
+  // Live workout: one set with its rest, and it is saved on closing
+  await button('Continue live').click();
+  const live = page.getByRole('dialog', { name: 'Live workout' });
+  await live.getByText('Set 2 of 3').waitFor();
+  await live.getByRole('button', { name: 'Start', exact: true }).click();
+  await live.getByRole('button', { name: 'Done', exact: true }).click();
+  await live.getByRole('heading', { name: 'Rest' }).waitFor();
+  await page.waitForTimeout(1200);
+  await shot('5-rest');
+  // Stepping back to a finished set and pressing done again must not change what he typed there.
+  await live.getByRole('button', { name: 'Skip the rest' }).click();
+  await live.getByText('Set 3 of 3').waitFor();
+  await live.getByRole('button', { name: 'Step back' }).click();
+  await live.getByRole('button', { name: 'Step back' }).click();
+  await live.getByText('Set 1 of 3').waitFor();
+  await live.getByRole('button', { name: 'Done', exact: true }).click();
+  await live.getByRole('heading', { name: 'Rest' }).waitFor();
+  await live.getByRole('button', { name: 'Close and save' }).click();
+  await live.waitFor({ state: 'detached' });
+  expect((await press.getByRole('button', { name: 'press: Set 2 done' }).getAttribute('aria-pressed')) === 'true', 'live set not saved');
+
+  // Body: weigh-in, time machine, photos
+  await tab('Body');
+  await button('Time machine').click();
+  await page.getByRole('slider', { name: 'Weight to show' }).fill('80');
+  await page.getByText('An illustration, not a scan.', { exact: false }).waitFor();
+  await button('Weigh in').click();
+  await page.getByLabel('Weight (kg)').fill('95.4');
+  await button('Save weigh-in').click();
+  await page.getByText('95.4').first().waitFor();
+  for (const name of ['Badges', 'Muscle recovery', 'Body check-in']) await page.getByRole('region', { name }).waitFor();
+  await shot('6-body');
+
+  // Settings: backup, Tamil, bigger text
+  await button('Settings').click();
+  const settings = page.getByRole('dialog', { name: 'Settings' });
+  const [download] = await Promise.all([page.waitForEvent('download'), settings.getByRole('button', { name: 'Save backup' }).click()]);
+  expect(download.suggestedFilename().startsWith('hashan-fit-backup-'), 'backup file name');
+  await settings.getByRole('button', { name: 'தமிழ்' }).click();
   await page.getByRole('heading', { name: 'காட்சி மற்றும் மொழி' }).waitFor();
-  await page.getByRole('button', { name: 'How to' }).first().click();
-  await page.getByRole('heading', { name: 'எப்படிச் செய்வது' }).waitFor();
-  await page.getByText('bench மீது படுங்கள்', { exact: false }).first().waitFor({ timeout: 4000 }).catch(() => fail('Tamil exercise steps not shown'));
-  await page.getByRole('button', { name: 'Close' }).click();
   await page.getByRole('switch', { name: 'பெரிய எழுத்தும் பொத்தான்களும்' }).click();
-  await page.waitForFunction(() => document.documentElement.classList.contains('large'), null, { timeout: 3000 }).catch(() => fail('bigger text not applied'));
-  await page.getByRole('button', { name: 'Home', exact: true }).click();
+  await page.waitForFunction(() => document.documentElement.classList.contains('large'));
+  await page.getByRole('dialog').getByRole('button', { name: 'மூடு' }).click();
+  await tab('பயிற்சி');
+  await page.getByText('bench மீது படுங்கள்', { exact: false }).first().waitFor();
+  await tab('இன்று');
   await page.getByRole('region', { name: 'சக்தி சமநிலை' }).waitFor();
-  await page.evaluate(() => window.scrollTo(0, 0));
-  await shot('home-tamil');
-  await page.getByRole('button', { name: 'Plan', exact: true }).click();
+  await shot('7-tamil');
+  const wide = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+  expect(wide <= 0, `the page is ${wide} px too wide in big Tamil text`);
+  await button('அமைப்புகள்').click();
   await page.getByRole('switch', { name: 'பெரிய எழுத்தும் பொத்தான்களும்' }).click();
-  await page.getByRole('button', { name: 'English' }).click();
+  await button('English').click();
   await page.getByRole('heading', { name: 'Display and language' }).waitFor();
 
-  // Calendar file is served
-  const ics = await (await fetch(`${BASE}/work-days.ics`)).text();
-  if (!ics.startsWith('BEGIN:VCALENDAR')) fail('calendar file not served');
-
-  // Data survives a reload, and the welcome screen does not come back
+  // Everything is still there after a reload, and the welcome screen does not come back
   await page.reload();
-  await page.getByText('2-egg omelette').waitFor();
-  if (await page.getByRole('dialog', { name: 'Welcome to Hashan Fit' }).count()) fail('welcome screen shown again');
-  await page.evaluate(() => window.scrollTo(0, 0));
-  await shot('home');
+  await page.getByText('2-egg omelette').first().waitFor();
+  expect((await button("Let's start").count()) === 0, 'welcome screen shown again');
+  await tab('Train');
+  await page.getByRole('heading', { name: 'Upper A', level: 1 }).waitFor();
+  expect((await page.getByLabel('Barbell bench press set 1 kg').inputValue()) === '40', 'the first set lost its weight');
 
-  if (errors.length) fail(`page errors:\n${errors.join('\n')}`);
+  // The phone takes the graphics away (iOS does this after a lock): the 3D figure must come back by itself
+  const figure = page.locator('article.exercise .motion').first();
+  await figure.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+  const playing = page.locator('article.exercise .motion.live').first();
+  await playing.waitFor();
+  await page.evaluate(() => document.querySelector('.motion-canvas').getContext('webgl2').getExtension('WEBGL_lose_context').loseContext());
+  await playing.waitFor({ state: 'detached' });
+  await playing.waitFor();
+  await context.close();
+}
+
+async function desktop() {
+  const { context } = await open({ viewport: { width: 1440, height: 900 }, colorScheme: 'light', serviceWorkers: 'block' });
+  await button("Let's start").click();
+  for (const [name, heading] of [['Today', 'Good evening, Hashan'], ['Train', 'Upper B'], ['Body', 'Your body'], ['Fuel', 'Fuel'], ['Vitals', 'Vitals']]) {
+    await tab(name);
+    await page.getByRole('heading', { name: heading, exact: true, level: 1 }).waitFor();
+    const wide = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+    expect(wide <= 0, `${name} is ${wide} px too wide on a desktop`);
+  }
+  await shot('8-desktop');
+  await context.close();
+}
+
+/** Installed on the phone, the app and the exercises he has seen must open in a gym without a signal. */
+async function offline() {
+  const { context } = await open({ viewport: { width: 390, height: 844 } });
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await page.waitForFunction(() => navigator.serviceWorker.controller, null, { timeout: 5000 }).catch(() => page.reload());
+  await button("Let's start").click();
+  await tab('Train');
+  const figure = page.locator('article.exercise .motion').first();
+  const see = () => figure.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+  await see();
+  await page.locator('article.exercise .motion.live').first().waitFor();
+  await page.waitForTimeout(800);
+  await context.setOffline(true);
+  await page.reload();
+  await page.getByRole('heading', { name: 'Good evening, Hashan' }).waitFor();
+  await tab('Train');
+  await see();
+  await page.locator('article.exercise .motion.live').first().waitFor();
+  await shot('9-offline');
+  await context.close();
+  errors.length = 0; // failed requests are expected without a network
+}
+
+let code = 0;
+try {
+  await waitForServer();
+  browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+  await phone();
+  await desktop();
+  if (errors.length) throw new Error(`page errors:\n${errors.join('\n')}`);
+  await offline();
+  for (const file of ['/3d/data/clips/barbell-bench-press-male.bin', '/3d/posters/barbell-bench-press.webp', '/work-days.ics', '/ramadan.ics']) {
+    expect((await fetch(`${BASE}${file}`)).headers.get('content-type')?.includes('html') === false, `${file} not served`);
+  }
   console.log('smoke test passed');
 } catch (e) {
-  await shot('failure');
-  fail(e.stack ?? String(e));
+  await shot('failure').catch(() => {});
+  console.error(`FAIL: ${e.stack ?? e}`);
+  code = 1;
 } finally {
-  await browser.close();
-  server.kill();
+  await browser?.close();
+  stop();
 }
+process.exit(code);

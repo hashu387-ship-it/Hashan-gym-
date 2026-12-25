@@ -23,7 +23,7 @@ const finisher = item('incline-walk', d(1, 15), { unit: 'minutes', later: d(1, 2
 export const SESSIONS: Record<SessionId, Session> = {
   upperA: {
     id: 'upperA', title: 'Upper A', focus: 'Chest, shoulders, triceps', kind: 'weights',
-    notes: ['About 60 minutes of weights, then a 15-minute incline walk.'],
+    notes: ['Weights first, then an incline walk.'],
     items: [
       item('bench-press', d(3, 8, 10), { main: true, later: d(4, 6, 8), alternatives: ['db-bench', 'machine-chest-press'] }),
       item('seated-cable-row', d(3, 10, 12), { alternatives: ['machine-row', 'one-arm-db-row'] }),
@@ -36,7 +36,7 @@ export const SESSIONS: Record<SessionId, Session> = {
   },
   lowerA: {
     id: 'lowerA', title: 'Lower A', focus: 'Squat focus', kind: 'weights',
-    notes: ['About 60 minutes of weights, then a 15-minute incline walk.'],
+    notes: ['Weights first, then an incline walk.'],
     items: [
       item('back-squat', d(3, 8, 10), { main: true, later: d(4, 6, 8), alternatives: ['hack-squat', 'smith-squat', 'goblet-squat'] }),
       item('db-rdl', d(3, 10, 12)),
@@ -49,7 +49,7 @@ export const SESSIONS: Record<SessionId, Session> = {
   },
   upperB: {
     id: 'upperB', title: 'Upper B', focus: 'Back, biceps', kind: 'weights',
-    notes: ['About 60 minutes of weights, then a 15-minute incline walk.'],
+    notes: ['Weights first, then an incline walk.'],
     items: [
       item('lat-pulldown', d(3, 8, 10), { main: true, later: d(4, 6, 8), alternatives: ['assisted-pullup', 'single-arm-pulldown'] }),
       item('chest-supported-row', d(3, 8, 10), { alternatives: ['tbar-row', 'machine-row'] }),
@@ -62,7 +62,7 @@ export const SESSIONS: Record<SessionId, Session> = {
   },
   lowerB: {
     id: 'lowerB', title: 'Lower B', focus: 'Hip hinge', kind: 'weights',
-    notes: ['About 60 minutes of weights, then a 15-minute incline walk.'],
+    notes: ['Weights first, then an incline walk.'],
     items: [
       item('trap-bar-deadlift', d(3, 6, 8), { main: true, later: d(4, 5, 6), alternatives: ['deadlift', 'barbell-rdl'] }),
       item('bulgarian-split-squat', d(3, 10), { unit: 'perSide', alternatives: ['walking-lunge', 'step-up'] }),
@@ -92,7 +92,7 @@ export const SESSIONS: Record<SessionId, Session> = {
   },
   fullBody: {
     id: 'fullBody', title: 'Full body', focus: 'Squat, press, row', kind: 'weights',
-    notes: ['A 6th weight session with different exercises from the other days, so those muscles can recover. About 60 minutes, then a 15-minute incline walk.'],
+    notes: ['A 6th weight session with different exercises from the other days, so those muscles can recover. Weights first, then an incline walk.'],
     items: [
       item('hack-squat', d(3, 10, 12), { alternatives: ['goblet-squat', 'leg-press'] }),
       item('db-bench', d(3, 10, 12), { alternatives: ['machine-chest-press', 'push-up'] }),
@@ -167,7 +167,7 @@ export const PHASE_EFFORT: Record<PhaseId, string> = {
   recovery: '2 sets per exercise, about 10 percent lighter. Let your body recover.',
   push: 'Main lifts 4 sets at the lower rep range. Stop 1-2 reps before failure.',
   transition: 'Rest day before Ramadan.',
-  ramadan: '3 sets of the first 4 exercises, about 3 reps before failure. About 45 minutes.',
+  ramadan: '3 sets of the first 4 exercises, about 3 reps before failure.',
   eid: 'Rest and enjoy Eid. Light walking.',
   continue: 'Main lifts 4 sets at the lower rep range. Stop 1-2 reps before failure. Keep going to your goal.',
 };

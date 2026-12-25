@@ -12,13 +12,13 @@ export default defineConfig({
       manifest: {
         name: 'Hashan Fit',
         short_name: 'Hashan Fit',
-        description: '3-month fat-loss plan, workouts with how-to demos, and Fitbit Air tracking.',
+        description: 'From 96 to 80 kg: meals, workouts with a 3D coach, sleep and Fitbit, minute by minute.',
         start_url: '/',
         scope: '/',
         display: 'standalone',
         orientation: 'portrait',
-        background_color: '#0d1012',
-        theme_color: '#0e7c5f',
+        background_color: '#17112c',
+        theme_color: '#17112c',
         icons: [
           { src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' },
           { src: '/icons/icon-512.png', sizes: '512x512', type: 'image/png' },
@@ -26,20 +26,15 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,png,svg,webmanifest}'],
-        globIgnores: ['demos/**'],
+        globPatterns: ['**/*.{js,css,html,png,svg,webmanifest,woff2}'],
+        globIgnores: ['3d/**', '**/*-{italic,vietnamese,extra}*'],
         navigateFallback: '/index.html',
         navigateFallbackDenylist: [/^\/api\//, /^\/3d\//, /\.ics$/],
         runtimeCaching: [
           {
-            urlPattern: ({ url }) => url.pathname.startsWith('/demos/'),
-            handler: 'CacheFirst',
-            options: { cacheName: 'demos', expiration: { maxEntries: 200 } },
-          },
-          {
             urlPattern: ({ url }) => url.pathname.startsWith('/3d/'),
             handler: 'CacheFirst',
-            options: { cacheName: '3d-exercises', expiration: { maxEntries: 400 } },
+            options: { cacheName: '3d-exercises', expiration: { maxEntries: 600 } },
           },
         ],
       },

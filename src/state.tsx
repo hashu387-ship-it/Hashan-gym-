@@ -1,14 +1,33 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { flushSync } from 'react-dom';
+import { calm } from './components/ui';
 import { db } from './db/db';
-import { applyBandData, getSettings, saveSettings } from './db/queries';
+import { applyBandData, getSettings, saveSettings, saveSyncReport } from './db/queries';
 import { todayRiyadh } from './logic/dates';
 import { DEFAULT_SETTINGS, PLAN_VERSION } from './plan/defaults';
-import type { Settings } from './plan/types';
-import { fetchBandDays, SyncError, type SyncErrorKind } from './sync/client';
+import { SESSIONS } from './plan/program';
+import type { SessionId, Settings } from './plan/types';
+import { fetchBand, SyncError, type SyncErrorKind } from './sync/client';
 import { translate, type Key, type Lang } from './i18n/strings';
 
-export type Tab = 'today' | 'workout' | 'progress' | 'plan';
+export const TABS = ['today', 'train', 'body', 'fuel', 'vitals'] as const;
+export type Tab = (typeof TABS)[number];
+export type Panel = 'settings' | 'fitbit' | 'backup' | 'plan';
+
+/** Runs a change of screen as an animated move, in browsers that can. */
+export function moveTo(change: () => void, way: 'left' | 'right' | 'fade' = 'fade'): void {
+  const doc = document as Document & { startViewTransition?: (cb: () => void) => { finished: Promise<void>; ready: Promise<void> } };
+  if (!doc.startViewTransition || calm() || document.hidden) {
+    change();
+    return;
+  }
+  document.documentElement.dataset.way = way;
+  const t = doc.startViewTransition(() => flushSync(change));
+  // A second tap skips the first move. That is fine, so its rejections are ignored.
+  t.ready.catch(() => undefined);
+  t.finished.catch(() => undefined).finally(() => delete document.documentElement.dataset.way);
+}
 
 export interface SyncState {
   status: 'idle' | 'syncing' | 'ok' | 'error';
@@ -22,6 +41,14 @@ interface AppState {
   today: string;
   tab: Tab;
   setTab: (t: Tab) => void;
+  /** The full-screen live workout is open. */
+  live: boolean;
+  setLive: (v: boolean) => void;
+  /** Sessions chosen instead of the planned ones, by date. */
+  picked: Record<string, SessionId>;
+  setPicked: (date: string, s: SessionId | null) => void;
+  panel: Panel | null;
+  openPanel: (p: Panel | null) => void;
   sync: SyncState;
   syncNow: () => Promise<void>;
 }
@@ -42,6 +69,17 @@ export function useT(): T {
   return (key, vars) => translate(settings.lang as Lang, key as Key, vars);
 }
 
+const PICKED = 'hashan-fit-picked';
+/** The chosen sessions are kept, so a workout goes on after the phone has closed the app. */
+function readPicked(): Record<string, SessionId> {
+  try {
+    const all = Object.entries(JSON.parse(localStorage.getItem(PICKED) ?? '{}') as Record<string, SessionId>);
+    return Object.fromEntries(all.filter(([, id]) => id in SESSIONS).sort().slice(-30));
+  } catch {
+    return {};
+  }
+}
+
 const SYNC_EVERY_MS = 15 * 60 * 1000;
 const QUIET: SyncErrorKind[] = ['not_connected', 'not_configured'];
 
@@ -50,8 +88,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
   // Memoised so the same settings object is reused until the stored record changes.
   const settings = useMemo(() => (stored && (stored.planVersion ?? 1) >= PLAN_VERSION ? { ...DEFAULT_SETTINGS, ...stored } : undefined), [stored]);
   const [today, setToday] = useState(() => todayRiyadh());
-  const [date, setDate] = useState(today);
-  const [tab, setTab] = useState<Tab>('today');
+  const [date, setDateNow] = useState(today);
+  const [tab, setTabNow] = useState<Tab>('today');
+  const [live, setLive] = useState(false);
+  const [picked, setPickedNow] = useState(readPicked);
+  const [panel, openPanel] = useState<Panel | null>(null);
   const [sync, setSync] = useState<SyncState>({ status: 'idle' });
   const running = useRef(false);
 
@@ -61,23 +102,57 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   // Roll over to the new day when the app stays open past midnight.
   useEffect(() => {
-    const id = window.setInterval(() => {
+    const check = () => {
       const t = todayRiyadh();
       setToday((prev) => {
-        if (prev !== t) setDate((d) => (d === prev ? t : d));
+        if (prev !== t) setDateNow((d) => (d === prev ? t : d));
         return t;
       });
-    }, 60_000);
-    return () => window.clearInterval(id);
+    };
+    const id = window.setInterval(check, 60_000);
+    // A locked phone stops the timer, so the date is also checked when he comes back.
+    document.addEventListener('visibilitychange', check);
+    return () => {
+      window.clearInterval(id);
+      document.removeEventListener('visibilitychange', check);
+    };
   }, []);
+
+  const setPicked = useCallback((day: string, session: SessionId | null) => {
+    setPickedNow((all) => {
+      const { [day]: _, ...rest } = all;
+      const next = session ? { ...rest, [day]: session } : rest;
+      try {
+        localStorage.setItem(PICKED, JSON.stringify(next));
+      } catch { /* private mode: it is kept until the app closes */ }
+      return next;
+    });
+  }, []);
+
+  const setTab = useCallback((next: Tab) => {
+    if (next === tab) {
+      window.scrollTo({ top: 0, behavior: calm() ? 'auto' : 'smooth' });
+      return;
+    }
+    moveTo(() => {
+      setTabNow(next);
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    }, TABS.indexOf(next) > TABS.indexOf(tab) ? 'left' : 'right');
+  }, [tab]);
+
+  const setDate = useCallback((next: string) => {
+    if (next === date) return;
+    moveTo(() => setDateNow(next), next > date ? 'left' : 'right');
+  }, [date]);
 
   const syncNow = useCallback(async () => {
     if (running.current) return;
     running.current = true;
     setSync({ status: 'syncing' });
     try {
-      const days = await fetchBandDays(14);
+      const { days, report } = await fetchBand(14);
       await applyBandData(days);
+      await saveSyncReport(report);
       await saveSettings({ lastSyncAt: new Date().toISOString() });
       setSync({ status: 'ok' });
     } catch (e) {
@@ -114,10 +189,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
     document.documentElement.lang = lang;
   }, [large, lang]);
 
-  if (!settings) return <div className="app"><p className="muted">Loading...</p></div>;
+  if (!settings) return null;
 
   return (
-    <Ctx.Provider value={{ settings, date, setDate, today, tab, setTab, sync, syncNow }}>
+    <Ctx.Provider value={{ settings, date, setDate, today, tab, setTab, live, setLive, picked, setPicked, panel, openPanel, sync, syncNow }}>
       {children}
     </Ctx.Provider>
   );

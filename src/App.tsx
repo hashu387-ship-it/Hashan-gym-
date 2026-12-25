@@ -1,60 +1,67 @@
-import type { ReactElement } from 'react';
-import { IconBook, IconChart, IconDumbbell, IconHome } from './components/icons';
+import { useEffect, useRef, type CSSProperties, type ReactElement } from 'react';
+import { BodyBackdrop } from './body/Backdrop';
+import { IconBody, IconDay, IconDumbbell, IconFood, IconPulse } from './components/icons';
+import { Celebration } from './components/Motivation';
 import { ToastHost } from './components/ui';
 import { saveSettings } from './db/queries';
-import { PlanScreen } from './screens/Plan';
-import { ProgressScreen } from './screens/Progress';
-import { TodayScreen } from './screens/Today';
-import { Welcome } from './screens/Welcome';
-import { WorkoutScreen } from './screens/Workout';
-import { AppProvider, useApp, useT, type Tab } from './state';
-import { BadgeCelebration } from './components/HubCards';
 import { useHub } from './hub';
+import { BodyScreen } from './screens/Body';
+import { FuelScreen } from './screens/Fuel';
+import { LiveWorkout } from './screens/Live';
+import { SettingsPanel } from './screens/Settings';
+import { TodayScreen } from './screens/Today';
+import { TrainScreen } from './screens/Train';
+import { VitalsScreen } from './screens/Vitals';
+import { Welcome } from './screens/Welcome';
+import { AppProvider, moveTo, TABS, useApp, useT, type Tab } from './state';
 
-const TABS: { id: Tab; label: string; key: string; icon: ReactElement }[] = [
-  { id: 'today', label: 'Home', key: 'tab.home', icon: <IconHome /> },
-  { id: 'workout', label: 'Workout', key: 'tab.workout', icon: <IconDumbbell /> },
-  { id: 'progress', label: 'Stats', key: 'tab.stats', icon: <IconChart /> },
-  { id: 'plan', label: 'Plan', key: 'tab.plan', icon: <IconBook /> },
-];
+const NAV: Record<Tab, { label: string; icon: ReactElement; screen: () => ReactElement }> = {
+  today: { label: 'Today', icon: <IconDay />, screen: TodayScreen },
+  train: { label: 'Train', icon: <IconDumbbell />, screen: TrainScreen },
+  body: { label: 'Body', icon: <IconBody />, screen: BodyScreen },
+  fuel: { label: 'Fuel', icon: <IconFood />, screen: FuelScreen },
+  vitals: { label: 'Vitals', icon: <IconPulse />, screen: VitalsScreen },
+};
 
 function Celebrations() {
-  const { settings } = useApp();
-  const hub = useHub();
-  return <BadgeCelebration hub={hub} settings={settings} />;
+  return <Celebration hub={useHub()} />;
 }
 
 function Shell() {
-  const { tab, setTab, settings } = useApp();
-  const tr = useT();
-  if (!settings.welcomed) return <Welcome onStart={() => void saveSettings({ welcomed: true })} />;
+  const { tab, setTab, settings, live } = useApp();
+  const t = useT();
+  const main = useRef<HTMLElement>(null);
+  const first = useRef(true);
+  // After a change of screen, the keyboard and screen readers start at its heading.
+  useEffect(() => {
+    if (first.current) {
+      first.current = false;
+      return;
+    }
+    main.current?.querySelector<HTMLElement>('h1')?.focus({ preventScroll: true });
+  }, [tab]);
+
+  if (!settings.welcomed) {
+    return (
+      <>
+        <BodyBackdrop />
+        <Welcome onStart={() => moveTo(() => void saveSettings({ welcomed: true }))} />
+      </>
+    );
+  }
+  const Screen = NAV[tab].screen;
   return (
     <>
-      <main className="app">
-        {tab === 'today' && <TodayScreen />}
-        {tab === 'workout' && <WorkoutScreen />}
-        {tab === 'progress' && <ProgressScreen />}
-        {tab === 'plan' && <PlanScreen />}
-      </main>
-      <nav className="tabbar" aria-label="Main">
-        <div className="tabbar-inner">
-          {TABS.map((t) => (
-            <button
-              key={t.id}
-              className={`tab${tab === t.id ? ' on' : ''}`}
-              aria-label={t.label}
-              title={tr(t.key)}
-              aria-current={tab === t.id ? 'page' : undefined}
-              onClick={() => {
-                setTab(t.id);
-                window.scrollTo({ top: 0 });
-              }}
-            >
-              <span className="bubble">{t.icon}</span>
-            </button>
-          ))}
-        </div>
+      <BodyBackdrop />
+      <main ref={main} className="page" data-tab={tab}><Screen /></main>
+      <nav className="nav" aria-label={t('Main')} style={{ '--i': TABS.indexOf(tab) } as CSSProperties}>
+        <i className="nav-glow" aria-hidden="true" />
+        {TABS.map((id) => (
+          <button key={id} aria-current={tab === id ? 'page' : undefined} onClick={() => setTab(id)}>{NAV[id].icon}<span>{t(NAV[id].label)}</span></button>
+        ))}
       </nav>
+      {live && <LiveWorkout />}
+      <SettingsPanel />
       <ToastHost />
       <Celebrations />
     </>

@@ -213,7 +213,7 @@ Google says "unsafe" only because it has not checked the app. You made this app 
 
 That is OK. Stay in Testing. The app still works.
 
-The only difference: the connection ends every 7 days. The app will show "Fitbit connection expired - Reconnect". Tap **Reconnect** once a week.
+The only difference: the connection ends every 7 days. The app will show "Fitbit connection expired". Tap **Reconnect** once a week.
 
 ---
 
@@ -222,7 +222,7 @@ The only difference: the connection ends every 7 days. The app will show "Fitbit
 Now use your iPhone.
 
 1. Open **Hashan Fit** from your home screen. Use the home-screen icon, not Safari.
-2. Tap the **Plan** tab, then **Settings**, then **Fitbit**.
+2. Tap the round **H** button at the top right and go to **Fitbit Air**.
 3. Tap **Connect Fitbit**.
 4. Google's sign-in page opens. Sign in with the **same Google account** you use in the Google Health app.
 5. If you see the "unverified app" warning, tap **Advanced**, then **Go to Hashan Fit (unsafe)**.
@@ -237,7 +237,7 @@ Sometimes the iPhone finishes the sign-in in Safari, not in the app. Then the ap
 
 1. The success page in Safari shows a **pairing code** with a **Copy** button. Tap **Copy**.
 2. Go back to the home-screen app. (Leave Safari and tap the Hashan Fit icon.)
-3. Tap **Plan**, then **Settings**, then **Fitbit**, then **Paste pairing code**.
+3. Tap the round **H** button, then **Paste pairing code**.
 4. Paste the code and confirm.
 
 The code **expires after 15 minutes**. If it is too late, tap **Connect Fitbit** again and start over.
@@ -248,11 +248,11 @@ The pairing code is private, like a password. Do not share it.
 
 ## Step 11. Check it worked
 
-1. Open the **Home** tab.
-2. Look at the sync line. It shows "Fitbit synced ..." (for example, "Fitbit synced 10 min ago").
+1. Open **Vitals**.
+2. Look at the Fitbit card. It shows "Connected. Last update ..." (for example, "Last update 10 min ago").
 3. Your steps and last night's sleep fill in from the band.
 
-**If the numbers look old:** the data only appears after the Google Health app has synced your band. So open the **Google Health app** first and let it sync. Then go back to Hashan Fit and tap **Plan**, then **Settings**, then **Fitbit**, then **Sync now**.
+**If the numbers look old:** the data only appears after the Google Health app has synced your band. So open the **Google Health app** first and let it sync. Then go back to Hashan Fit and tap the round arrows at the top left.
 
 Good to know:
 
@@ -269,6 +269,6 @@ Good to know:
 | "Fitbit sync is not set up yet" | An environment variable is missing, or you did not redeploy. Check in step 7 that all five are there (your four, plus `APP_ORIGIN`), then redeploy. |
 | "Account not linked" | Open the Google Health app and finish its setup. Then try again. |
 | "Wrong account" | Sign in with the email you set in `ALLOWED_EMAIL`. |
-| You want to disconnect | Tap **Plan**, then **Settings**, then **Fitbit**, then **Disconnect**. |
+| You want to disconnect | Tap the round **H** button, then **Disconnect**. |
 
 If you are stuck, tell Claude which step you are on and what the screen says. Remember: share the names of things, never the secret values.

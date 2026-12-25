@@ -1913,5 +1913,540 @@
     "region": "shoulders"
    }
   ]
+ },
+ "arm-circles-front-back": {
+  "clip": "arm-circles-front-back",
+  "name": "Arm Circles Front / Back",
+  "muscles": [
+   {
+    "name": "Side Delts",
+    "share": 1
+   },
+   {
+    "name": "Front Delts",
+    "share": 0.7
+   },
+   {
+    "name": "Rear Delts",
+    "share": 0.7
+   },
+   {
+    "name": "Traps",
+    "share": 0.3
+   }
+  ],
+  "mistakes": [
+   {
+    "id": "arch",
+    "label": "Lower back arches",
+    "region": "back"
+   },
+   {
+    "id": "neck",
+    "label": "Head drops forward",
+    "region": "neck"
+   },
+   {
+    "id": "tempo",
+    "label": "Rushing the reps",
+    "region": "torso"
+   }
+  ]
+ },
+ "cat-camel": {
+  "clip": "cat-camel",
+  "name": "Cat Camel",
+  "muscles": [
+   {
+    "name": "Core",
+    "share": 1
+   },
+   {
+    "name": "Lower Back",
+    "share": 0.8
+   },
+   {
+    "name": "Upper Back",
+    "share": 0.6
+   }
+  ],
+  "mistakes": [
+   {
+    "id": "half",
+    "label": "Back moves only a little",
+    "region": "back"
+   },
+   {
+    "id": "tempo",
+    "label": "Rushing the reps",
+    "region": "torso"
+   }
+  ]
+ },
+ "quadruped-thoracic-rotation": {
+  "clip": "quadruped-thoracic-rotation",
+  "name": "Quadruped Thoracic Rotation",
+  "muscles": [
+   {
+    "name": "Obliques",
+    "share": 1
+   },
+   {
+    "name": "Upper Back",
+    "share": 0.8
+   },
+   {
+    "name": "Rear Delts",
+    "share": 0.4
+   }
+  ],
+  "mistakes": [
+   {
+    "id": "slouch",
+    "label": "Upper back slouches",
+    "region": "back"
+   },
+   {
+    "id": "half",
+    "label": "Not far enough",
+    "region": "torso"
+   },
+   {
+    "id": "tempo",
+    "label": "Rushing the reps",
+    "region": "torso"
+   }
+  ]
+ },
+ "leg-swings-front-to-back": {
+  "clip": "leg-swings-front-to-back",
+  "name": "Leg Swings (Front to Back)",
+  "muscles": [
+   {
+    "name": "Hip Flexors",
+    "share": 1
+   },
+   {
+    "name": "Hamstrings",
+    "share": 0.8
+   },
+   {
+    "name": "Glutes",
+    "share": 0.6
+   }
+  ],
+  "mistakes": [
+   {
+    "id": "slouch",
+    "label": "Upper back slouches",
+    "region": "back"
+   },
+   {
+    "id": "tempo",
+    "label": "Rushing the reps",
+    "region": "torso"
+   }
+  ]
+ },
+ "hip-circles": {
+  "clip": "hip-circles",
+  "name": "Hip Circles",
+  "muscles": [
+   {
+    "name": "Abductors",
+    "share": 1
+   },
+   {
+    "name": "Hip Flexors",
+    "share": 0.7
+   },
+   {
+    "name": "Glutes",
+    "share": 0.6
+   }
+  ],
+  "mistakes": [
+   {
+    "id": "side",
+    "label": "Body leans away",
+    "region": "torso"
+   },
+   {
+    "id": "slouch",
+    "label": "Upper back slouches",
+    "region": "back"
+   },
+   {
+    "id": "tempo",
+    "label": "Rushing the reps",
+    "region": "torso"
+   }
+  ]
+ },
+ "bodyweight-squat": {
+  "clip": "bodyweight-squat",
+  "name": "Bodyweight Squat",
+  "muscles": [
+   {
+    "name": "Quads",
+    "share": 1
+   },
+   {
+    "name": "Glutes",
+    "share": 0.85
+   },
+   {
+    "name": "Adductors",
+    "share": 0.5
+   },
+   {
+    "name": "Hamstrings",
+    "share": 0.35
+   }
+  ],
+  "mistakes": [
+   {
+    "id": "knees",
+    "label": "Knees cave in",
+    "region": "knees"
+   },
+   {
+    "id": "heels",
+    "label": "Heels come off the floor",
+    "region": "feet"
+   },
+   {
+    "id": "back",
+    "label": "Back rounds",
+    "region": "back"
+   }
+  ]
+ },
+ "hip-hinge-drill": {
+  "clip": "hip-hinge-drill",
+  "name": "Hip Hinge Drill",
+  "muscles": [
+   {
+    "name": "Glutes",
+    "share": 1
+   },
+   {
+    "name": "Hamstrings",
+    "share": 0.9
+   },
+   {
+    "name": "Lower Back",
+    "share": 0.4
+   }
+  ],
+  "mistakes": [
+   {
+    "id": "back",
+    "label": "Back rounds",
+    "region": "back"
+   },
+   {
+    "id": "squat",
+    "label": "Squatting instead of hinging",
+    "region": "knees"
+   },
+   {
+    "id": "over",
+    "label": "Leaning back at the top",
+    "region": "back"
+   }
+  ]
+ },
+ "walking-knee-hugs": {
+  "clip": "walking-knee-hugs",
+  "name": "Walking Knee Hugs",
+  "muscles": [
+   {
+    "name": "Glutes",
+    "share": 1
+   },
+   {
+    "name": "Hamstrings",
+    "share": 0.6
+   },
+   {
+    "name": "Calves",
+    "share": 0.5
+   }
+  ],
+  "mistakes": [
+   {
+    "id": "slouch",
+    "label": "Upper back slouches",
+    "region": "back"
+   },
+   {
+    "id": "tempo",
+    "label": "Rushing the reps",
+    "region": "torso"
+   }
+  ]
+ },
+ "frog-rock-backs": {
+  "clip": "frog-rock-backs",
+  "name": "Frog Rock Backs",
+  "muscles": [
+   {
+    "name": "Adductors",
+    "share": 1
+   },
+   {
+    "name": "Glutes",
+    "share": 0.7
+   },
+   {
+    "name": "Hip Flexors",
+    "share": 0.5
+   }
+  ],
+  "mistakes": [
+   {
+    "id": "slouch",
+    "label": "Upper back slouches",
+    "region": "back"
+   },
+   {
+    "id": "half",
+    "label": "Not far enough",
+    "region": "hips"
+   },
+   {
+    "id": "tempo",
+    "label": "Rushing the reps",
+    "region": "torso"
+   }
+  ]
+ },
+ "standing-wall-shoulder-opening-stretch": {
+  "clip": "standing-wall-shoulder-opening-stretch",
+  "name": "Standing Wall Shoulder Opening Stretch",
+  "muscles": [
+   {
+    "name": "Chest",
+    "share": 1
+   },
+   {
+    "name": "Front Delts",
+    "share": 0.8
+   },
+   {
+    "name": "Biceps",
+    "share": 0.5
+   }
+  ],
+  "mistakes": [
+   {
+    "id": "shrug",
+    "label": "Shoulders creep up to the ears",
+    "region": "shoulders"
+   },
+   {
+    "id": "half",
+    "label": "Not far enough",
+    "region": "torso"
+   },
+   {
+    "id": "tempo",
+    "label": "Rushing the reps",
+    "region": "torso"
+   }
+  ]
+ },
+ "seated-thoracic-extension-chest-opener": {
+  "clip": "seated-thoracic-extension-chest-opener",
+  "name": "Seated Thoracic Extension Chest Opener",
+  "muscles": [
+   {
+    "name": "Upper Back",
+    "share": 1
+   },
+   {
+    "name": "Chest",
+    "share": 0.7
+   },
+   {
+    "name": "Lower Back",
+    "share": 0.5
+   }
+  ],
+  "mistakes": [
+   {
+    "id": "slouch",
+    "label": "Upper back slouches",
+    "region": "back"
+   },
+   {
+    "id": "half",
+    "label": "Not far enough",
+    "region": "torso"
+   },
+   {
+    "id": "tempo",
+    "label": "Rushing the reps",
+    "region": "torso"
+   }
+  ]
+ },
+ "half-kneeling-hip-flexor-rock": {
+  "clip": "half-kneeling-hip-flexor-rock",
+  "name": "Half Kneeling Hip Flexor Rock",
+  "muscles": [
+   {
+    "name": "Hip Flexors",
+    "share": 1
+   },
+   {
+    "name": "Quads",
+    "share": 0.7
+   },
+   {
+    "name": "Glutes",
+    "share": 0.4
+   }
+  ],
+  "mistakes": [
+   {
+    "id": "slouch",
+    "label": "Upper back slouches",
+    "region": "back"
+   },
+   {
+    "id": "half",
+    "label": "Not far enough",
+    "region": "hips"
+   },
+   {
+    "id": "tempo",
+    "label": "Rushing the reps",
+    "region": "torso"
+   }
+  ]
+ },
+ "adductor-groin-stretch": {
+  "clip": "adductor-groin-stretch",
+  "name": "Adductor Groin Stretch",
+  "muscles": [
+   {
+    "name": "Adductors",
+    "share": 1
+   },
+   {
+    "name": "Hamstrings",
+    "share": 0.5
+   }
+  ],
+  "mistakes": [
+   {
+    "id": "slouch",
+    "label": "Upper back slouches",
+    "region": "back"
+   },
+   {
+    "id": "half",
+    "label": "Not far enough",
+    "region": "hips"
+   },
+   {
+    "id": "tempo",
+    "label": "Rushing the reps",
+    "region": "torso"
+   }
+  ]
+ },
+ "knee-to-wall-ankle-dorsiflexion-test": {
+  "clip": "knee-to-wall-ankle-dorsiflexion-test",
+  "name": "Knee to Wall Ankle Dorsiflexion Test",
+  "muscles": [
+   {
+    "name": "Calves",
+    "share": 1
+   },
+   {
+    "name": "Tibialis",
+    "share": 0.5
+   }
+  ],
+  "mistakes": [
+   {
+    "id": "heels",
+    "label": "Heel comes off the floor",
+    "region": "feet"
+   },
+   {
+    "id": "knees",
+    "label": "Knee caves in",
+    "region": "knees"
+   }
+  ]
+ },
+ "prone-press-up-spinal-extension": {
+  "clip": "prone-press-up-spinal-extension",
+  "name": "Prone Press Up Spinal Extension",
+  "muscles": [
+   {
+    "name": "Lower Back",
+    "share": 1
+   },
+   {
+    "name": "Triceps",
+    "share": 0.6
+   },
+   {
+    "name": "Core",
+    "share": 0.5
+   }
+  ],
+  "mistakes": [
+   {
+    "id": "shrug",
+    "label": "Shoulders sink to the ears",
+    "region": "shoulders"
+   },
+   {
+    "id": "neck",
+    "label": "Head is thrown back",
+    "region": "neck"
+   }
+  ]
+ },
+ "open-book-rotation": {
+  "clip": "open-book-rotation",
+  "name": "Open Book Rotation",
+  "muscles": [
+   {
+    "name": "Obliques",
+    "share": 1
+   },
+   {
+    "name": "Upper Back",
+    "share": 0.6
+   },
+   {
+    "name": "Chest",
+    "share": 0.5
+   }
+  ],
+  "mistakes": [
+   {
+    "id": "hips",
+    "label": "Hips roll back with the chest",
+    "region": "hips"
+   },
+   {
+    "id": "half",
+    "label": "Not far enough",
+    "region": "torso"
+   },
+   {
+    "id": "tempo",
+    "label": "Rushing the reps",
+    "region": "torso"
+   }
+  ]
  }
 }

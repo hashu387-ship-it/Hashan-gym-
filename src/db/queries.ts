@@ -1,9 +1,9 @@
 import type { SetLog } from '../logic/strength';
 import { DEFAULT_SETTINGS, PLAN_FIELDS, PLAN_VERSION } from '../plan/defaults';
 import type { SessionId, Settings } from '../plan/types';
-import { db as defaultDb, type DayLog, type FitDB, type SleepLog, type WorkoutLog } from './db';
+import { db as defaultDb, type BandVitals, type DayLog, type FitDB, type SleepLog, type SyncRecord, type WorkoutLog } from './db';
 
-export async function getSettings(db: FitDB = defaultDb): Promise<Settings> {
+async function readSettings(db: FitDB): Promise<Settings> {
   const s = await db.settings.get('main');
   if (s) {
     const merged = { ...DEFAULT_SETTINGS, ...s };
@@ -19,10 +19,17 @@ export async function getSettings(db: FitDB = defaultDb): Promise<Settings> {
   return DEFAULT_SETTINGS;
 }
 
-export async function saveSettings(patch: Partial<Settings>, db: FitDB = defaultDb): Promise<Settings> {
-  const next = { ...(await getSettings(db)), ...patch, id: 'main' as const };
-  await db.settings.put(next);
-  return next;
+export function getSettings(db: FitDB = defaultDb): Promise<Settings> {
+  return db.transaction('rw', db.settings, () => readSettings(db));
+}
+
+/** Reads and writes in one step, so a sync that ends during a tap never puts old settings back. */
+export function saveSettings(patch: Partial<Settings>, db: FitDB = defaultDb): Promise<Settings> {
+  return db.transaction('rw', db.settings, async () => {
+    const next = { ...(await readSettings(db)), ...patch, id: 'main' as const };
+    await db.settings.put(next);
+    return next;
+  });
 }
 
 export function emptyDay(date: string): DayLog {
@@ -64,9 +71,10 @@ export interface BandDay {
   kcalBurned?: number;
   restingHr?: number;
   sleep?: Omit<SleepLog, 'source'>;
+  band?: BandVitals;
 }
 
-/** Writes synced band values. Manual entries are never overwritten. */
+/** Writes synced band values. Manual entries are never overwritten, and a day without data is left as it is. */
 export async function applyBandData(updates: Record<string, BandDay>, db: FitDB = defaultDb): Promise<number> {
   let changed = 0;
   await db.transaction('rw', db.days, async () => {
@@ -76,9 +84,24 @@ export async function applyBandData(updates: Record<string, BandDay>, db: FitDB 
       if (u.kcalBurned !== undefined && day.kcalBurned?.source !== 'manual') day.kcalBurned = { value: u.kcalBurned, source: 'band' };
       if (u.restingHr !== undefined && day.restingHr?.source !== 'manual') day.restingHr = { value: u.restingHr, source: 'band' };
       if (u.sleep !== undefined && day.sleep?.source !== 'manual') day.sleep = { ...u.sleep, source: 'band' };
+      if (u.band) day.band = { ...day.band, ...u.band };
       await db.days.put(day);
       changed++;
     }
   });
   return changed;
+}
+
+/** Remembers how each measurement did, keeping the last time it worked. */
+export async function saveSyncReport(report: Omit<SyncRecord, 'okAt'>[], db: FitDB = defaultDb): Promise<void> {
+  await db.transaction('rw', db.syncs, async () => {
+    for (const r of report) {
+      const before = await db.syncs.get(r.id);
+      await db.syncs.put({
+        ...r,
+        okAt: r.state === 'ok' ? r.checkedAt : before?.okAt,
+        latest: r.latest ?? before?.latest,
+      });
+    }
+  });
 }

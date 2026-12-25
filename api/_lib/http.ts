@@ -35,7 +35,7 @@ export function page(status: number, title: string, paragraphs: string[], opts: 
   const body = paragraphs.map((p) => `<p>${escapeHtml(p)}</p>`).join('');
   const pair = opts.pairCode
     ? `<h2>Opened in Safari instead of the app?</h2>
-<p>Copy this pairing code, open Hashan Fit from your home screen, then go to Plan, Settings, Fitbit, Paste pairing code. It works for 15 minutes.</p>
+<p>Copy this pairing code, open Hashan Fit from your home screen, tap the round H button, then Paste pairing code. It works for 15 minutes.</p>
 <textarea id="code" readonly rows="4">${escapeHtml(opts.pairCode)}</textarea>
 <button id="copy" type="button">Copy pairing code</button>
 <script>document.getElementById('copy').onclick=function(){var t=document.getElementById('code');t.select();navigator.clipboard&&navigator.clipboard.writeText(t.value);this.textContent='Copied';};</script>`

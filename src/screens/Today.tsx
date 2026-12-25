@@ -1,406 +1,285 @@
 import { useLiveQuery } from 'dexie-react-hooks';
-import { useState } from 'react';
-import { AreaSpark, MiniBars, Ring, StepArea, Wave } from '../components/charts';
+import { useMemo, useState, type CSSProperties, type ReactNode } from 'react';
+import { Callouts } from '../body/Callouts';
+import { useBody } from '../body/control';
 import { FoodPicker } from '../components/FoodPicker';
-import { CoachCard, EnergyCard, GoalCard, HungrySheet, StreakRow, WeekReview } from '../components/HubCards';
-import { useHub } from '../hub';
-import {
-  IconArrow, IconChevronLeft, IconChevronRight, IconClock, IconFood, IconGlass, IconHeart, IconLevel, IconMinus, IconMoon, IconPill, IconPlus, IconScale, IconSteps,
-} from '../components/icons';
-import { Bar, NumInput, Sheet, fmtMinutes, showToast, timeAgo } from '../components/ui';
+import { IconDrop, IconFlame, IconHeart, IconPill, IconSteps, IconFood } from '../components/icons';
+import { CoachBlock, EnergyBlock, energyOf, GoalBlock, HungrySheet, StreakBlock, useCoachLine, WeekReview } from '../components/Motivation';
+import { cx, Figure, fmt, fmtMinutes, showToast } from '../components/ui';
+import { DayPick, Top } from '../components/Top';
+import { VitalSheet } from '../components/VitalSheet';
+import { Spark } from '../components/viz';
+import { WeighInSheet } from '../components/WeighIn';
 import { db, type DayLog } from '../db/db';
-import { emptyDay, saveSettings, updateDay } from '../db/queries';
+import { saveSettings } from '../db/queries';
+import { newId, useDay, useDays, useNow, useSyncViews, useWorkout } from '../day';
+import { useHub } from '../hub';
 import { dayTotals, twoWeekCheck } from '../logic/checks';
-import { LIPO_CUTOFF_HOUR, dayContext } from '../logic/context';
-import { addDays, diffDays, riyadhHour, riyadhTime, shortDate, weekday } from '../logic/dates';
+import { LIPO_CUTOFF_HOUR } from '../logic/context';
+import { diffDays, riyadhHour } from '../logic/dates';
+import { plannedHeat, recovery } from '../logic/recovery';
+import { clock, clockOf, dayStops, type DayStop } from '../logic/schedule';
+import { STATE_TEXT, VITALS, vitalState } from '../logic/vitals';
 import { SLOT_LABEL } from '../plan/foods';
-import { PHASE_LABEL, SESSIONS, prescription, sessionItems } from '../plan/program';
+import { SESSIONS } from '../plan/program';
 import type { DayContext, MealSlot, Settings } from '../plan/types';
 import { useApp, useT } from '../state';
+import { wakeSound } from '../lib/sound';
+import { useVoice } from '../voice';
 import { SYNC_MESSAGES } from '../sync/client';
+import type { MetricId } from '../sync/metrics';
+import { SyncLine } from './Vitals';
 
-const uid = () => (crypto.randomUUID ? crypto.randomUUID() : String(Date.now() + Math.random()));
-const GLASS = 250;
+const PLACE = { fill: 0.52, middle: 0.457, turn: -10 };
 
 export function TodayScreen() {
-  const { settings, date, setDate, today, setTab, sync, syncNow } = useApp();
-  const ctx = dayContext(date, settings);
-  const day = useLiveQuery(() => db.days.get(date), [date]) ?? emptyDay(date);
-  const week = useLiveQuery(() => db.days.where('date').between(addDays(date, -6), date, true, true).toArray(), [date]) ?? [];
-  const weighIns = useLiveQuery(() => db.weighIns.toArray(), []) ?? [];
-  const adjustment = useLiveQuery(() => db.adjustments.get(date), [date]);
-  const daysLogged = useLiveQuery(() => db.days.count(), []) ?? 0;
-  const [picker, setPicker] = useState<MealSlot | null>(null);
-  const [editing, setEditing] = useState<'steps' | 'sleep' | null>(null);
-  const [hungry, setHungry] = useState(false);
-  const hub = useHub();
+  const { settings, date, today, setTab, setLive, sync, syncNow, openPanel } = useApp();
   const t = useT();
+  const { ctx, day, change } = useDay(date);
+  const hub = useHub();
+  const work = useWorkout(date);
+  const voice = useVoice(work.sessionId);
+  const now = useNow();
+  const { logs } = useDays(date, 14);
+  const syncOf = useSyncViews();
+  const adjustment = useLiveQuery(() => db.adjustments.get(date), [date]);
+  const [picker, setPicker] = useState<MealSlot | null>(null);
+  const [vital, setVital] = useState<MetricId | null>(null);
+  const [weigh, setWeigh] = useState(false);
+  const [hungry, setHungry] = useState(false);
 
   const isToday = date === today;
-  const check = adjustment ? null : twoWeekCheck(weighIns, date, settings);
-  const weighIn = weighIns.find((w) => w.date === date);
-  const change = (fn: (d: DayLog) => DayLog) => updateDay(date, fn);
-  const series = <T,>(pick: (d: DayLog) => T | null) => Array.from({ length: 7 }, (_, i) => {
-    const d = week.find((x) => x.date === addDays(date, i - 6));
-    return d ? pick(d) : null;
-  });
-  const backupDue = settings.lastBackupAt ? diffDays(today, settings.lastBackupAt.slice(0, 10)) >= 7 : daysLogged >= 3;
+  const e = energyOf(ctx, day, hub.trained.has(date), hub.forecast.latestKg, settings);
+  const session = SESSIONS[work.sessionId];
+  const rest = session.kind === 'rest';
+  const ids = work.gym.blocks.flatMap((b) => b.steps.flatMap((s) => (s.kind === 'exercise' ? [s.exercise.id] : [])));
+  const key = ids.join(',');
+  const heat = useMemo(
+    () => (rest ? Object.fromEntries(recovery(hub.workouts).map((m) => [m.name, m.heat])) : plannedHeat(key.split(','))),
+    [rest, key, hub.workouts],
+  );
+  useBody({ muscles: heat, warmth: Math.min(1, 0.12 + 0.5 * (e.burn.kcal / e.goal)), ring: e.burn.kcal / e.goal, bpm: day.restingHr?.value ?? null }, PLACE);
+
+  const line = useCoachLine(ctx, hub);
+  const stops = useMemo(() => dayStops(ctx, work.gym), [ctx, work.gym]);
+  const next = isToday ? stops.find((s) => s.at > now) : undefined;
+  const check = adjustment ? null : twoWeekCheck(hub.weighIns, date, settings);
+  const backupDue = settings.lastBackupAt ? diffDays(today, settings.lastBackupAt.slice(0, 10)) >= 7 : hub.days.length >= 3;
+  const hour = Math.floor(now / 60);
+  const hello = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
 
   return (
-    <div>
-      <div className="welcome-head">
-        <div>
-          <div className="muted small">{t('home.welcome')}</div>
-          <h1>Hashan</h1>
-        </div>
-        <button className="avatar" aria-label="Plan and settings" onClick={() => setTab('plan')}>H</button>
+    <>
+      <header className="hero">
+        <Top><DayPick /></Top>
+        <h1 tabIndex={-1}>{isToday ? `${t(hello)}, Hashan` : t(ctx.label)}</h1>
+        <p className="hero-line">{line}</p>
+      </header>
+      <Callouts
+        items={[
+          { id: 'eaten', spot: 'stomach', side: 'left', row: 'a', icon: <IconFood />, onClick: () => setTab('fuel'), body: <><Figure value={e.eaten} share={e.eaten / ctx.kcalTarget} /><small>{t('of {n} kcal eaten', { n: fmt(ctx.kcalTarget) })}</small></> },
+          { id: 'pulse', spot: 'heart', side: 'right', row: 'a', icon: <IconHeart />, onClick: () => setVital('restingHr'), body: <><Figure value={day.restingHr?.value ?? null} share={0.4} empty={t('No data')} /><small>{t('resting pulse')}</small></> },
+          { id: 'water', spot: 'handR', side: 'left', row: 'b', cool: true, icon: <IconDrop />, onClick: () => setTab('fuel'), body: <><Figure value={day.waterMl / 1000} digits={2} share={day.waterMl / ctx.waterTargetMl} /><small>{t('of {n} L water', { n: ctx.waterTargetMl / 1000 })}</small></> },
+          { id: 'steps', spot: 'footL', side: 'right', row: 'b', icon: <IconSteps />, onClick: () => setVital('steps'), body: <><Figure value={day.steps?.value ?? null} share={(day.steps?.value ?? 0) / ctx.stepsTarget} empty={t('No data')} /><small>{t('of {n} steps', { n: fmt(ctx.stepsTarget) })}</small></> },
+        ]}
+        base={<button className="callout base" onClick={() => setVital('kcal')} aria-label={t('Calories burned')}><IconFlame /><span><Figure value={e.burn.kcal} share={e.burn.kcal / e.goal} /> <small>{t('of {n} kcal burned', { n: fmt(e.goal) })}, {e.burn.measured ? t('from Fitbit') : t('energy.estimated')}</small></span></button>}
+      />
+
+      <div className="flow">
+        {next && <NextUp stop={next} now={now} title={stopTitle(next, t, session.title)} />}
+        {sync.status === 'error' && sync.error && (
+          <div className="note">
+            <p>{t(SYNC_MESSAGES[sync.error])}</p>
+            {sync.error === 'reconnect' ? <a className="btn soft" href="/api/auth/start">{t('Reconnect')}</a> : <button className="btn soft" onClick={() => void syncNow()}>{t('Try again')}</button>}
+          </div>
+        )}
+        {backupDue && <div className="note"><p>{t('No backup in the last 7 days.')}</p><button className="btn soft" onClick={() => openPanel('backup')}>{t('Back up now')}</button></div>}
+        {check && <CheckBlock date={date} check={check} settings={settings} />}
+
+        <section className="timeline" aria-label={t('Your day')}>
+          <h2>{isToday ? t('Your day') : t('The day')}</h2>
+          <ol>
+            {stops.map((s) => (
+              <Stop key={s.id} stop={s} title={stopTitle(s, t, session.title)} state={stopDone(s, day, hub.trained.has(date), hub.weighIns.some((w) => w.date === date)) ? 'done' : s === next ? 'next' : isToday ? (s.at < now ? 'past' : 'later') : date < today ? 'past' : 'later'}>
+                <StopBody stop={s} ctx={ctx} day={day} settings={settings} isToday={isToday} change={change} work={work}
+                  onFood={setPicker} onSleep={() => setVital('sleep')} onWeigh={() => setWeigh(true)} onTrain={() => setTab('train')} onLive={() => { wakeSound(); voice.intro(); setTab('train'); setLive(true); }} />
+              </Stop>
+            ))}
+          </ol>
+          <button className="btn soft wide" onClick={() => setHungry(true)}>{t('hungry.button')}</button>
+        </section>
+
+        <section aria-label={t('Body numbers')}>
+          <h2>{t('Body numbers')}</h2>
+          <div className="numbers">
+            {(['sleep', 'restingHr', 'hrv', 'zoneMin', 'activeMin', 'distance'] as MetricId[]).map((id) => {
+              const v = VITALS.find((x) => x.id === id)!;
+              const value = v.pick(day);
+              const state = vitalState(v, day, syncOf(id));
+              return (
+                <button key={id} className="number" onClick={() => setVital(id)}>
+                  <span>{t(v.name)}</span>
+                  {id === 'sleep' && day.sleep ? <b className="figure" style={{ '--p': Math.min(1, day.sleep.minutes / 450) } as CSSProperties}>{fmtMinutes(day.sleep.minutes)}</b> : <span><Figure value={value} digits={v.digits} share={0.5} empty={t('No data')} />{value !== null && <small> {t(v.unit)}</small>}</span>}
+                  <Spark values={logs.map((d) => (d ? v.pick(d) : null))} tone={v.group === 'night' ? 'cool' : 'heat'} />
+                  <small className="muted">{t(STATE_TEXT[state])}</small>
+                </button>
+              );
+            })}
+          </div>
+        </section>
+
+        <EnergyBlock ctx={ctx} e={e} />
+        <CoachBlock ctx={ctx} day={day} hub={hub} isToday={isToday} />
+        <GoalBlock hub={hub} />
+        <StreakBlock hub={hub} />
+        <WeekReview hub={hub} date={date} />
+        <SyncLine />
       </div>
 
-      <div className="datebar">
-        <button className="round-btn" aria-label="Previous day" onClick={() => setDate(addDays(date, -1))}><IconChevronLeft /></button>
-        <div className="grow">
-          <div style={{ fontWeight: 700 }}>{isToday ? `Today, ${shortDate(date)}` : shortDate(date)}</div>
-          <div className="tiny muted">Sleep {ctx.bed} - wake {ctx.wake}</div>
-        </div>
-        {!isToday && <button className="btn secondary small" onClick={() => setDate(today)}>Today</button>}
-        <button className="round-btn" aria-label="Next day" onClick={() => setDate(addDays(date, 1))}><IconChevronRight /></button>
-      </div>
-
-      {sync.status === 'error' && sync.error && (
-        <div className={`banner ${sync.error === 'reconnect' ? 'bad' : 'warn'}`}>
-          {SYNC_MESSAGES[sync.error]}{' '}
-          {sync.error === 'reconnect'
-            ? <a href="/api/auth/start">Reconnect</a>
-            : <button className="btn ghost small" onClick={() => void syncNow()}>Try again</button>}
-        </div>
-      )}
-      {backupDue && (
-        <div className="banner warn">
-          No backup in the last 7 days. <button className="btn ghost small" onClick={() => setTab('plan')}>Back up now</button>
-        </div>
-      )}
-      <CoachCard ctx={ctx} day={day} hub={hub} isToday={isToday} />
-      <StreakRow hub={hub} />
-      {check && <CheckCard date={date} check={check} settings={settings} />}
-
-      <WorkoutCard ctx={ctx} date={date} settings={settings} onOpen={() => setTab('workout')} />
-      <EnergyCard ctx={ctx} day={day} workoutDone={hub.trained.has(date)} latestKg={hub.forecast.latestKg} />
-      <GoalCard hub={hub} compact />
-
-      <div className="grid-cards">
-        <button className="card mini" style={{ border: 0, textAlign: 'left', color: 'inherit', cursor: 'pointer' }} onClick={() => setEditing('sleep')} aria-label="Sleep, tap to edit">
-          <div className="card-title">
-            <span className="icon-circle blue"><IconMoon /></span>
-            <div><h2>Sleep</h2><div className="sub">{day.sleep ? (day.sleep.source === 'band' ? 'From Fitbit' : 'Typed in') : 'Add sleep data'}</div></div>
-          </div>
-          <AreaSpark values={series((d) => (d.sleep ? d.sleep.minutes / 60 : null))} color="var(--blue)" />
-          <div className="mini-foot" style={{ position: 'relative' }}>
-            <span className="mid num">{day.sleep ? fmtMinutes(day.sleep.minutes).replace(' min', 'm').replace(' h ', 'h ') : '--'}</span>
-            <IconChevronRight />
-          </div>
-        </button>
-        <button className="card mini" style={{ border: 0, textAlign: 'left', color: 'inherit', cursor: 'pointer' }} onClick={() => setTab('progress')} aria-label="Heart rate details">
-          <div className="card-title">
-            <span className="icon-circle lime"><IconHeart /></span>
-            <div><h2>Heart rate</h2><div className="sub">{day.restingHr ? 'Resting' : 'Add heart rate data'}</div></div>
-          </div>
-          <StepArea values={series((d) => d.restingHr?.value ?? null)} color="var(--lime)" />
-          <div className="mini-foot">
-            <span className="mid num">{day.restingHr ? `${day.restingHr.value}bpm` : '--'}</span>
-            <IconChevronRight />
-          </div>
-        </button>
-      </div>
-
-      <FoodCard ctx={ctx} day={day} settings={settings} onAdd={setPicker} onChange={change} onHungry={() => setHungry(true)} />
-
-      <div className="grid-cards">
-        <div className="card mini">
-          <div className="card-title">
-            <span className="icon-circle peach"><IconSteps /></span>
-            <div><h2>Steps</h2><div className="sub">Goal {ctx.stepsTarget.toLocaleString('en-US')}</div></div>
-          </div>
-          <MiniBars values={series((d) => d.steps?.value ?? null)} color="var(--coral)" />
-          <div className="mini-foot">
-            <span className="mid num">{day.steps ? day.steps.value.toLocaleString('en-US') : '--'}</span>
-            <button className="btn secondary small" onClick={() => setEditing('steps')}>Edit</button>
-          </div>
-        </div>
-        <div className="card mini">
-          <div className="card-title">
-            <span className="icon-circle blue"><IconGlass /></span>
-            <div><h2>Drink up</h2><div className="sub">250 ml glasses</div></div>
-          </div>
-          <Wave values={series((d) => d.waterMl || null)} color="var(--blue)" />
-          <div className="mini-foot">
-            <span className="mid num">{day.waterMl / GLASS}<span className="tiny muted"> / {ctx.waterTargetMl / GLASS}</span></span>
-          </div>
-          <div className="glasses">
-            <button className="round-btn" aria-label="Remove a glass" disabled={day.waterMl <= 0} onClick={() => change((d) => ({ ...d, waterMl: Math.max(0, d.waterMl - GLASS) }))}><IconMinus /></button>
-            <button className="round-btn" aria-label="Add a glass" style={{ background: 'var(--ink)', color: 'var(--on-ink)' }} onClick={() => change((d) => ({ ...d, waterMl: d.waterMl + GLASS }))}><IconPlus /></button>
-          </div>
-        </div>
-      </div>
-
-      {ctx.lipoActive && <LipoCard day={day} isToday={isToday} onChange={change} />}
-      {(weekday(date) === 5 || weighIn) && <WeighInCard date={date} day={day} lipo={ctx.lipoActive} />}
-
-      <WeekReview hub={hub} date={date} />
-      <SyncLine />
+      {vital && <VitalSheet id={vital} date={date} onClose={() => setVital(null)} />}
+      {weigh && <WeighInSheet date={date} onClose={() => setWeigh(false)} />}
       {hungry && <HungrySheet onClose={() => setHungry(false)} />}
-
       {picker && (
-        <FoodPicker slot={picker} settings={settings} onClose={() => setPicker(null)}
-          onAdd={async (item) => {
-            await change((d) => ({ ...d, meals: [...d.meals, { ...item, id: uid(), slot: picker }] }));
-            showToast(`Added ${item.name}`);
-          }} />
+        <FoodPicker slot={picker} settings={settings} onClose={() => setPicker(null)} onAdd={async (item) => {
+          await change((d) => ({ ...d, meals: [...d.meals, { ...item, id: newId(), slot: picker }] }));
+          showToast(t('Added {name}', { name: item.name }));
+        }} />
       )}
-      {editing === 'steps' && <StepsSheet day={day} onClose={() => setEditing(null)} onSave={(v) => change((d) => ({ ...d, steps: v === undefined ? undefined : { value: v, source: 'manual' } }))} />}
-      {editing === 'sleep' && <SleepSheet day={day} onClose={() => setEditing(null)} onSave={(m) => change((d) => ({ ...d, sleep: m === undefined ? undefined : { minutes: m, source: 'manual' } }))} />}
-    </div>
+    </>
   );
 }
 
-const DURATION: Record<string, string> = { weights: '75 min', circuit: '60 min', cardio: '45-60 min', rest: 'Rest' };
+const TITLES: Record<DayStop['id'], string> = {
+  wake: 'Wake up', weigh: 'Weigh-in and photos', lipo: 'Lipo 6, 1 capsule', breakfast: 'Breakfast', lunch: 'Lunch and a 10 minute walk', snack: 'Snack', gym: 'Gym', dinner: 'Dinner',
+  screens: 'Screens away', sleep: 'Sleep', suhoor: 'Suhoor', iftar: 'Iftar', main: 'Main meal', afterGym: 'After the gym',
+};
+const HINTS: Partial<Record<DayStop['id'], string>> = {
+  lunch: 'Protein first: tikka, tandoori or grilled fish, salad, 1 chapati.',
+  snack: 'Whey shake or Greek yogurt. It is your fuel for the gym.',
+  dinner: 'Grilled chicken or fish with vegetables. Finish 2 hours before sleep.',
+  suhoor: '3-egg omelette, 2 chapatis, laban and 750 ml of water. Finish before Fajr.',
+  iftar: 'Dates, water and lentil soup first. Check your prayer app for the exact time.',
+  main: 'Protein first, then vegetables, then a small portion of rice.',
+  afterGym: 'Whey shake or laban, and a big glass of water.',
+};
+const stopTitle = (s: DayStop, t: ReturnType<typeof useT>, session: string) => (s.id === 'gym' ? t(session) : t(TITLES[s.id]));
+const isMeal = (id: string): id is MealSlot => id in SLOT_LABEL;
 
-function WorkoutCard({ ctx, date, settings, onOpen }: { ctx: DayContext; date: string; settings: Settings; onOpen: () => void }) {
-  const session = SESSIONS[ctx.sessionId];
-  const log = useLiveQuery(() => db.workouts.get(`${date}:${ctx.sessionId}`), [date, ctx.sessionId]);
-  const items = sessionItems(session, ctx.phase);
-  const total = items.reduce((a, it) => a + (it.unit === 'minutes' ? 1 : prescription(it, ctx.phase).sets), 0);
-  const ids = new Set(items.map((it) => settings.swaps[it.exerciseId] ?? it.exerciseId));
-  const done = (log?.sets ?? []).filter((s) => s.done && ids.has(s.exerciseId)).length;
-  const pct = total ? Math.round((Math.min(done, total) / total) * 100) : 0;
-  const rest = session.kind === 'rest';
-  const cta = rest ? 'See today\'s plan' : pct === 0 ? 'Start the workout' : pct >= 100 ? 'Workout done - view' : 'Continue the workout';
+function stopDone(s: DayStop, day: DayLog, trained: boolean, weighed: boolean): boolean {
+  if (isMeal(s.id)) return day.meals.some((m) => m.slot === s.id);
+  return s.id === 'gym' ? trained : s.id === 'lipo' ? Boolean(day.lipoTakenAt) : s.id === 'weigh' ? weighed : s.id === 'wake' ? Boolean(day.sleep) : false;
+}
+
+function NextUp({ stop, now, title }: { stop: DayStop; now: number; title: string }) {
+  const t = useT();
+  const left = Math.max(1, Math.round(stop.at - now));
   return (
-    <section className="card" aria-label="Today's workout">
-      <div className="spread"><h2 style={{ margin: 0 }}>Progress</h2></div>
-      <div className="hero-card">
-        <div>
-          <span className="chip" style={{ marginTop: 10 }}>{ctx.week ? `Week ${ctx.week}` : PHASE_LABEL[ctx.phase]}</span>
-          <div className="session">{rest ? 'Rest day' : session.title}</div>
-          <div className="meta">
-            <span><IconClock />{rest ? `${ctx.stepsTarget.toLocaleString('en-US')} steps` : ctx.phase === 'ramadan' && session.kind === 'weights' ? '45 min' : DURATION[session.kind]}</span>
-            <span><IconLevel />{rest ? 'Recover' : session.focus.split(',')[0]}</span>
-          </div>
-        </div>
-        <div className="ring-tile">
-          <Ring value={rest ? 100 : pct} max={100} size={74} stroke={9} color="var(--coral)" track="rgb(255 255 255 / 0.55)" label={`${pct}% of today's sets done`}>
-            <span className="v" style={{ fontSize: 13 }}>{rest ? 'Rest' : `${pct}%`}</span>
-          </Ring>
-        </div>
-      </div>
-      <button className="cta" onClick={onOpen}>
-        {cta}
-        <span className="go"><IconArrow /></span>
-      </button>
+    <section className="next-up" aria-label={t('Next')}>
+      <span>{t('Next, in {time}', { time: fmtMinutes(left) })}</span>
+      <b>{title}</b>
+      <time>{clock(stop.at)}</time>
     </section>
   );
 }
 
-function FoodCard({ ctx, day, settings, onAdd, onChange, onHungry }: {
-  ctx: DayContext; day: DayLog; settings: Settings; onAdd: (s: MealSlot) => void; onChange: (fn: (d: DayLog) => DayLog) => void; onHungry: () => void;
+function Stop({ stop, title, state, children }: { stop: DayStop; title: string; state: string; children: ReactNode }) {
+  const t = useT();
+  return (
+    <li className={cx('stop', state)}>
+      <time>{clock(stop.at)}</time>
+      <i className="node" aria-hidden="true" />
+      <div>
+        <h3>{title}{state === 'done' && <span className="sr"> ({t('done')})</span>}</h3>
+        {children}
+      </div>
+    </li>
+  );
+}
+
+function StopBody({ stop, ctx, day, settings, isToday, change, work, onFood, onSleep, onWeigh, onTrain, onLive }: {
+  stop: DayStop; ctx: DayContext; day: DayLog; settings: Settings; isToday: boolean; change: (fn: (d: DayLog) => DayLog) => Promise<DayLog>; work: ReturnType<typeof useWorkout>;
+  onFood: (s: MealSlot) => void; onSleep: () => void; onWeigh: () => void; onTrain: () => void; onLive: () => void;
 }) {
   const t = useT();
-  const totals = dayTotals(day.meals);
-  const left = ctx.kcalTarget - totals.kcal;
-  return (
-    <section className="card" aria-label="Food">
-      <div className="activity">
-        <div>
-          <div className="card-title"><span className="icon-circle green"><IconFood /></span><div><h2>Food</h2><div className="sub">Goal {ctx.kcalTarget.toLocaleString('en-US')} kcal</div></div></div>
-          <div className="big num" style={{ marginTop: 14 }}>{totals.kcal.toLocaleString('en-US')}</div>
-          <div className="small muted">{left >= 0 ? `${left.toLocaleString('en-US')} kcal left` : `${(-left).toLocaleString('en-US')} kcal over`}</div>
+  const { id } = stop;
+  if (isMeal(id)) {
+    const items = day.meals.filter((m) => m.slot === id);
+    const sum = dayTotals(items);
+    const usual = dayTotals(settings.defaultBreakfast.map((b) => ({ ...b, id: '', slot: 'breakfast' as const })));
+    return (
+      <>
+        {items.length > 0 ? <p>{items.map((m) => (m.qty === 1 ? m.name : `${m.name} x${m.qty}`)).join(', ')}. <b>{fmt(sum.kcal)} kcal, {fmt(sum.protein)} g {t('protein')}</b></p> : HINTS[id] && <p className="muted">{t(HINTS[id]!)}</p>}
+        <div className="row">
+          {id === 'breakfast' && !items.length && (
+            <button className="btn" onClick={() => void change((d) => ({ ...d, meals: [...d.meals, ...settings.defaultBreakfast.map((b) => ({ ...b, id: newId(), slot: 'breakfast' as const }))] }))}>{t('Add usual breakfast, {kcal} kcal', { kcal: usual.kcal })}</button>
+          )}
+          <button className="btn soft" aria-label={`${t('Add food')}: ${t(SLOT_LABEL[id])}`} onClick={() => onFood(id)}>{t('Add food')}</button>
         </div>
-        <Ring value={totals.kcal} max={ctx.kcalTarget} size={116} stroke={13} color={left < 0 ? 'var(--coral)' : 'var(--green)'} label={`Calories ${totals.kcal} of ${ctx.kcalTarget}`}>
-          <span className="v">{Math.round((totals.kcal / ctx.kcalTarget) * 100)}%</span>
-          <span className="k">calories</span>
-        </Ring>
-      </div>
-      <Bar label="Protein" value={totals.protein} target={ctx.proteinTarget} unit="g" allowOver />
-      <button className="chip soft" style={{ marginTop: 10 }} onClick={onHungry}>{t('hungry.button')}</button>
-
-      <div style={{ marginTop: 14 }}>
-        {ctx.mealSlots.map((slot) => {
-          const items = day.meals.filter((m) => m.slot === slot);
-          const t = dayTotals(items);
-          return (
-            <div className="slot" key={slot}>
-              <div className="spread">
-                <h3 style={{ margin: 0 }}>{SLOT_LABEL[slot]}</h3>
-                <span className="small muted num">{t.kcal} kcal - {t.protein} g</span>
-              </div>
-              {items.length > 0 && (
-                <ul className="list">
-                  {items.map((m) => (
-                    <li key={m.id}>
-                      <div className="grow small">{m.name}{m.qty !== 1 && <span className="muted"> x{m.qty}</span>}</div>
-                      <span className="tiny muted num">{Math.round(m.kcal * m.qty)} kcal</span>
-                      <button className="btn ghost small" aria-label={`Remove ${m.name}`}
-                        onClick={() => onChange((d) => ({ ...d, meals: d.meals.filter((x) => x.id !== m.id) }))}>Remove</button>
-                    </li>
-                  ))}
-                </ul>
-              )}
-              <div className="row wrap" style={{ marginTop: 8 }}>
-                {slot === 'breakfast' && items.length === 0 && (
-                  <button className="btn small" onClick={() => onChange((d) => ({
-                    ...d,
-                    meals: [...d.meals, ...settings.defaultBreakfast.map((b) => ({ ...b, id: uid(), slot }))],
-                  }))}>
-                    Add usual breakfast ({dayTotals(settings.defaultBreakfast.map((b) => ({ ...b, id: '', slot }))).kcal} kcal)
-                  </button>
-                )}
-                <button className="btn secondary small" onClick={() => onAdd(slot)}>+ Add food</button>
-              </div>
-            </div>
-          );
-        })}
-      </div>
-    </section>
-  );
+      </>
+    );
+  }
+  switch (id) {
+    case 'wake':
+      return (
+        <>
+          <p className="muted">{t('A big glass of water and some daylight.')} {day.sleep ? <b>{t('You slept {time}.', { time: fmtMinutes(day.sleep.minutes) })}</b> : null}</p>
+          {!day.sleep && <button className="btn soft" onClick={onSleep}>{t('Add your sleep')}</button>}
+        </>
+      );
+    case 'weigh':
+      return <><p className="muted">{t('Friday morning, after the toilet and before food or water.')}</p><button className="btn soft" onClick={onWeigh}>{t('Weigh in')}</button></>;
+    case 'lipo': {
+      const late = isToday && riyadhHour() >= LIPO_CUTOFF_HOUR;
+      return (
+        <>
+          <p className="muted"><IconPill /> {day.lipoTakenAt ? t('Taken at {time}.', { time: clockOf(day.lipoTakenAt) }) : late ? t('Skip today. It is after 10 AM, so it would hurt your sleep.') : t('Before 10 AM, between meals. No tea or coffee after 12.')}</p>
+          {day.lipoTakenAt
+            ? <button className="btn soft" onClick={() => void change((d) => ({ ...d, lipoTakenAt: undefined }))}>{t('Undo')}</button>
+            : !late && <button className="btn soft" onClick={() => void change((d) => ({ ...d, lipoTakenAt: new Date().toISOString() }))}>{t('Taken')}</button>}
+        </>
+      );
+    }
+    case 'gym': {
+      const session = SESSIONS[work.sessionId];
+      const steps = work.gym.blocks.flatMap((b) => b.steps);
+      if (session.kind === 'rest') {
+        return <><p className="muted">{t('Rest day. A 30 minute walk and 8 minutes of easy stretching, together {steps} steps today.', { steps: fmt(ctx.stepsTarget) })}</p><button className="btn soft" onClick={onTrain}>{t('See every step')}</button></>;
+      }
+      const started = work.log && (work.log.sets.some((s) => s.done) || (work.log.steps ?? []).length > 0);
+      return (
+        <>
+          <p className="muted">{t(session.focus)}. {t('{n} exercises, about {min} minutes, done by {time}.', { n: steps.filter((s) => s.kind === 'exercise').length, min: Math.round(work.gym.end - work.gym.start), time: clock(work.gym.end) })}</p>
+          <div className="row">
+            {isToday && <button className="btn" onClick={onLive}>{started ? t('Continue the workout') : t('Start the workout')}</button>}
+            <button className="btn soft" onClick={onTrain}>{t('See every step')}</button>
+          </div>
+        </>
+      );
+    }
+    case 'screens':
+      return <p className="muted">{t('Phone away, lights low. No tea or coffee since noon.')}</p>;
+    default:
+      return <p className="muted">{t('Wake up at {time}.', { time: clock(60 * Number(ctx.wake.slice(0, 2)) + Number(ctx.wake.slice(3))) })}</p>;
+  }
 }
 
-function CheckCard({ date, check, settings }: { date: string; check: NonNullable<ReturnType<typeof twoWeekCheck>>; settings: Settings }) {
+function CheckBlock({ date, check, settings }: { date: string; check: NonNullable<ReturnType<typeof twoWeekCheck>>; settings: Settings }) {
+  const t = useT();
+  const save = (accepted: boolean, change: boolean) => db.adjustments.put({ date, fromKcal: check.fromKcal, toKcal: change ? check.toKcal : check.fromKcal, stepsDelta: change ? check.stepsDelta : 0, rate: check.rate, accepted });
   return (
-    <section className="card white">
-      <div className="card-title"><span className="icon-circle green"><IconScale /></span><h2>Two-week check</h2></div>
-      <p style={{ marginTop: 10 }}>{check.message}</p>
+    <section className="note" aria-label={t('Two-week check')}>
+      <h2>{t('Two-week check')}</h2>
+      <p>{t(check.message)}</p>
       <div className="row">
         {check.suggestion !== 'keep' && (
           <button className="btn" onClick={async () => {
-            await db.adjustments.put({ date, fromKcal: check.fromKcal, toKcal: check.toKcal, stepsDelta: check.stepsDelta, rate: check.rate, accepted: true });
+            await save(true, true);
             await saveSettings({ kcalTarget: check.toKcal, stepsBonus: settings.stepsBonus + check.stepsDelta });
-            showToast('New target saved');
-          }}>Accept</button>
+            showToast(t('New target saved'));
+          }}>{t('Accept')}</button>
         )}
-        <button className="btn secondary" onClick={() =>
-          db.adjustments.put({ date, fromKcal: check.fromKcal, toKcal: check.fromKcal, stepsDelta: 0, rate: check.rate, accepted: check.suggestion === 'keep' })
-        }>{check.suggestion === 'keep' ? 'OK' : 'Ignore'}</button>
+        <button className="btn soft" onClick={() => void save(check.suggestion === 'keep', false)}>{check.suggestion === 'keep' ? 'OK' : t('Ignore')}</button>
       </div>
-    </section>
-  );
-}
-
-function SyncLine() {
-  const { settings, sync, syncNow, setTab } = useApp();
-  if (sync.status === 'syncing') return <p className="tiny muted" style={{ marginTop: 14, textAlign: 'center' }}>Syncing Fitbit...</p>;
-  if (sync.error === 'not_connected' || sync.error === 'not_configured' || !settings.lastSyncAt) {
-    return (
-      <p className="tiny muted" style={{ marginTop: 14, textAlign: 'center' }}>
-        Fitbit not connected. <button className="btn ghost small" onClick={() => setTab('plan')}>Set up</button>
-      </p>
-    );
-  }
-  return (
-    <p className="tiny muted" style={{ marginTop: 14, textAlign: 'center' }}>
-      Fitbit synced {timeAgo(settings.lastSyncAt)}. <button className="btn ghost small" onClick={() => void syncNow()}>Sync now</button>
-    </p>
-  );
-}
-
-function LipoCard({ day, isToday, onChange }: { day: DayLog; isToday: boolean; onChange: (fn: (d: DayLog) => DayLog) => void }) {
-  const late = isToday && riyadhHour() >= LIPO_CUTOFF_HOUR;
-  return (
-    <section className="card" aria-label="Lipo 6">
-      <div className="row">
-        <span className="icon-circle peach"><IconPill /></span>
-        <div className="grow">
-          <div style={{ fontWeight: 700 }}>Lipo 6 - 1 capsule</div>
-          <div className="tiny muted">
-            {day.lipoTakenAt
-              ? `Taken at ${riyadhTime(day.lipoTakenAt)}`
-              : late ? 'Skip today. It is after 10 AM, so it would hurt your sleep.' : 'Before 10 AM, between meals. No tea or coffee after 12.'}
-          </div>
-        </div>
-        {day.lipoTakenAt
-          ? <button className="btn secondary small" onClick={() => onChange((d) => ({ ...d, lipoTakenAt: undefined }))}>Undo</button>
-          : !late && <button className="btn small" onClick={() => onChange((d) => ({ ...d, lipoTakenAt: new Date().toISOString() }))}>Taken</button>}
-      </div>
-    </section>
-  );
-}
-
-function StepsSheet({ day, onClose, onSave }: { day: DayLog; onClose: () => void; onSave: (v: number | undefined) => void }) {
-  const [v, setV] = useState<number | undefined>(day.steps?.value);
-  return (
-    <Sheet title="Steps" onClose={onClose}>
-      <p className="small muted">Type the steps from the Google Health app. A typed value is never replaced by sync.</p>
-      <NumInput ariaLabel="Steps" value={v} onChange={setV} step="1" min={0} />
-      <div className="row" style={{ marginTop: 12 }}>
-        <button className="btn" onClick={() => { onSave(v === undefined ? undefined : Math.round(v)); onClose(); }}>Save</button>
-        {day.steps && <button className="btn secondary" onClick={() => { onSave(undefined); onClose(); }}>Clear</button>}
-      </div>
-    </Sheet>
-  );
-}
-
-function SleepSheet({ day, onClose, onSave }: { day: DayLog; onClose: () => void; onSave: (m: number | undefined) => void }) {
-  const [h, setH] = useState<number | undefined>(day.sleep ? Math.floor(day.sleep.minutes / 60) : undefined);
-  const [m, setM] = useState<number | undefined>(day.sleep ? day.sleep.minutes % 60 : undefined);
-  return (
-    <Sheet title="Sleep last night" onClose={onClose}>
-      <p className="small muted">Time asleep, from the Google Health app or your own estimate.</p>
-      <div className="grid2">
-        <label className="field">Hours<NumInput ariaLabel="Sleep hours" value={h} onChange={setH} step="1" min={0} /></label>
-        <label className="field">Minutes<NumInput ariaLabel="Sleep minutes" value={m} onChange={setM} step="1" min={0} /></label>
-      </div>
-      <div className="row" style={{ marginTop: 12 }}>
-        <button className="btn" disabled={h === undefined && m === undefined}
-          onClick={() => { onSave((h ?? 0) * 60 + (m ?? 0)); onClose(); }}>Save</button>
-        {day.sleep && <button className="btn secondary" onClick={() => { onSave(undefined); onClose(); }}>Clear</button>}
-      </div>
-    </Sheet>
-  );
-}
-
-function WeighInCard({ date, day, lipo }: { date: string; day: DayLog; lipo: boolean }) {
-  const existing = useLiveQuery(() => db.weighIns.get(date), [date]);
-  const [kg, setKg] = useState<number | undefined>();
-  const [waist, setWaist] = useState<number | undefined>();
-  const [chest, setChest] = useState<number | undefined>();
-  const [arm, setArm] = useState<number | undefined>();
-  const [sys, setSys] = useState<number | undefined>(day.bp?.sys);
-  const [dia, setDia] = useState<number | undefined>(day.bp?.dia);
-  const [rhr, setRhr] = useState<number | undefined>(day.restingHr?.source === 'manual' ? day.restingHr.value : undefined);
-
-  return (
-    <section className="card" aria-label="Weigh-in">
-      <div className="card-title"><span className="icon-circle lime"><IconScale /></span><div><h2>Friday weigh-in</h2><div className="sub">After the toilet, before food or water</div></div></div>
-      {existing && <p className="small" style={{ marginTop: 10 }}>Saved: <strong className="num">{existing.kg} kg</strong>{existing.waistCm ? `, waist ${existing.waistCm} cm` : ''}</p>}
-      <div className="grid2" style={{ marginTop: 12 }}>
-        <label className="field">Weight (kg)<NumInput ariaLabel="Weight in kg" value={kg ?? existing?.kg} onChange={setKg} step="0.1" min={30} /></label>
-        <label className="field">Waist (cm, optional)<NumInput ariaLabel="Waist in cm" value={waist ?? existing?.waistCm} onChange={setWaist} step="0.5" min={40} /></label>
-        <label className="field">Chest (cm, optional)<NumInput ariaLabel="Chest in cm" value={chest ?? existing?.chestCm} onChange={setChest} step="0.5" min={50} /></label>
-        <label className="field">Arm (cm, optional)<NumInput ariaLabel="Arm in cm" value={arm ?? existing?.armCm} onChange={setArm} step="0.5" min={20} /></label>
-      </div>
-      {lipo && (
-        <>
-          <p className="small muted" style={{ marginTop: 10 }}>Blood pressure check while taking Lipo 6 (optional):</p>
-          <div className="grid3">
-            <label className="field">Systolic<NumInput ariaLabel="Systolic" value={sys} onChange={setSys} step="1" /></label>
-            <label className="field">Diastolic<NumInput ariaLabel="Diastolic" value={dia} onChange={setDia} step="1" /></label>
-            <label className="field">Resting HR<NumInput ariaLabel="Resting heart rate" value={rhr} onChange={setRhr} step="1" /></label>
-          </div>
-          {sys !== undefined && dia !== undefined && (sys >= 140 || dia >= 90) && (
-            <div className="banner bad">This reading is high. Stop Lipo 6 and check with a doctor or pharmacist.</div>
-          )}
-        </>
-      )}
-      <button className="btn block" style={{ marginTop: 12 }} disabled={(kg ?? existing?.kg) === undefined}
-        onClick={async () => {
-          const w = kg ?? existing?.kg;
-          if (w === undefined) return;
-          await db.weighIns.put({ date, kg: Math.round(w * 10) / 10, waistCm: waist ?? existing?.waistCm, chestCm: chest ?? existing?.chestCm, armCm: arm ?? existing?.armCm });
-          await updateDay(date, (d) => ({
-            ...d,
-            bp: sys !== undefined && dia !== undefined ? { sys, dia } : d.bp,
-            restingHr: rhr !== undefined ? { value: rhr, source: 'manual' } : d.restingHr,
-          }));
-          showToast('Weigh-in saved');
-        }}>Save weigh-in</button>
     </section>
   );
 }

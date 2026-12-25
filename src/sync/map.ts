@@ -1,4 +1,5 @@
 /** Pure mapping from Google Health API v4 responses to per-day values. */
+import type { BandSession } from '../db/db';
 import { riyadhDateOf } from '../logic/dates';
 
 export interface CivilDate { year: number; month: number; day: number }
@@ -18,10 +19,20 @@ export function civilRange(start: string, endExclusive: string) {
   return { start: { date: toCivil(start), time: midnight }, end: { date: toCivil(endExclusive), time: midnight } };
 }
 
+type Num = string | number | undefined;
+
 interface RollupPoint {
   civilStartTime?: { date?: CivilDate };
-  steps?: { countSum?: string | number };
-  totalCalories?: { kcalSum?: number | string };
+  startTime?: string;
+  steps?: { countSum?: Num };
+  totalCalories?: { kcalSum?: Num };
+  activeEnergyBurned?: { kcalSum?: Num };
+  distance?: { millimetersSum?: Num };
+  floors?: { countSum?: Num };
+  sedentaryPeriod?: { durationSum?: string };
+  heartRate?: { beatsPerMinuteMin?: Num; beatsPerMinuteAvg?: Num; beatsPerMinuteMax?: Num };
+  activeMinutes?: { activeMinutesRollupByActivityLevel?: { activityLevel?: string; activeMinutesSum?: Num }[] };
+  activeZoneMinutes?: { sumInFatBurnHeartZone?: Num; sumInCardioHeartZone?: Num; sumInPeakHeartZone?: Num };
 }
 
 export interface RollupResponse {
@@ -29,25 +40,75 @@ export interface RollupResponse {
   nextPageToken?: string;
 }
 
-export function mapSteps(r: RollupResponse): Record<string, number> {
-  const out: Record<string, number> = {};
+/**
+ * One value per day. Google leaves the value out when the band was not worn, and sends 0 when it was
+ * worn and nothing happened, so a day without a value is skipped and a real 0 is kept.
+ */
+function perDay<T>(r: RollupResponse, pick: (p: RollupPoint) => T | undefined): Record<string, T> {
+  const out: Record<string, T> = {};
   for (const p of r.rollupDataPoints ?? []) {
     const d = p.civilStartTime?.date;
-    const v = p.steps?.countSum;
-    if (d && v !== undefined) out[civilDate(d)] = Number(v);
+    const v = pick(p);
+    if (d && v !== undefined) out[civilDate(d)] = v;
   }
   return out;
 }
 
-export function mapCalories(r: RollupResponse): Record<string, number> {
-  const out: Record<string, number> = {};
+const num = (v: Num): number | undefined => (v === undefined || v === null || !Number.isFinite(Number(v)) ? undefined : Number(v));
+
+export const mapSum = (r: RollupResponse, pick: (p: RollupPoint) => Num, factor = 1): Record<string, number> =>
+  perDay(r, (p) => {
+    const v = num(pick(p));
+    return v === undefined ? undefined : Math.round(v * factor);
+  });
+
+export const mapSteps = (r: RollupResponse) => mapSum(r, (p) => p.steps?.countSum);
+export const mapCalories = (r: RollupResponse) => mapSum(r, (p) => p.totalCalories?.kcalSum);
+
+/** Google writes a length of time as seconds with an s, like "4520s". */
+export function seconds(d: string | undefined): number | undefined {
+  return d && /^-?[\d.]+s$/.test(d) ? Number(d.slice(0, -1)) : undefined;
+}
+
+export const mapActiveMinutes = (r: RollupResponse) =>
+  perDay(r, (p) => {
+    const levels = p.activeMinutes?.activeMinutesRollupByActivityLevel;
+    if (!levels?.length) return undefined;
+    const of = (name: string) => num(levels.find((l) => l.activityLevel === name)?.activeMinutesSum) ?? 0;
+    return { light: of('LIGHT'), moderate: of('MODERATE'), vigorous: of('VIGOROUS') };
+  });
+
+export const mapZoneMinutes = (r: RollupResponse) =>
+  perDay(r, (p) => {
+    const z = p.activeZoneMinutes;
+    if (!z || Object.keys(z).length === 0) return undefined;
+    return { fatBurn: num(z.sumInFatBurnHeartZone) ?? 0, cardio: num(z.sumInCardioHeartZone) ?? 0, peak: num(z.sumInPeakHeartZone) ?? 0 };
+  });
+
+const pulse = (h: RollupPoint['heartRate']): [number, number, number] | undefined => {
+  const v = [h?.beatsPerMinuteMin, h?.beatsPerMinuteAvg, h?.beatsPerMinuteMax].map(num);
+  return v.some((x) => x === undefined) ? undefined : (v.map((x) => Math.round(x!)) as [number, number, number]);
+};
+
+export const mapHeart = (r: RollupResponse) =>
+  perDay(r, (p) => {
+    const v = pulse(p.heartRate);
+    return v && { min: v[0], avg: v[1], max: v[2] };
+  });
+
+/** Sorts timed rollups into equal parts of one Riyadh day. Parts without data stay null. */
+function perPart<T>(r: RollupResponse, dayStart: Date, minutes: number, pick: (p: RollupPoint) => T | undefined): (T | null)[] {
+  const out: (T | null)[] = Array.from({ length: 1440 / minutes }, () => null);
   for (const p of r.rollupDataPoints ?? []) {
-    const d = p.civilStartTime?.date;
-    const v = p.totalCalories?.kcalSum;
-    if (d && v !== undefined) out[civilDate(d)] = Math.round(Number(v));
+    const i = p.startTime ? Math.floor((Date.parse(p.startTime) - dayStart.getTime()) / (minutes * 60_000)) : -1;
+    const v = pick(p);
+    if (i >= 0 && i < out.length && v !== undefined) out[i] = v;
   }
   return out;
 }
+
+export const mapStepsByHour = (r: RollupResponse, dayStart: Date) => perPart(r, dayStart, 60, (p) => num(p.steps?.countSum));
+export const mapHeartByHalfHour = (r: RollupResponse, dayStart: Date) => perPart(r, dayStart, 30, (p) => pulse(p.heartRate));
 
 export interface ListResponse<T> {
   dataPoints?: T[];
@@ -68,15 +129,78 @@ export function mapRestingHr(r: ListResponse<RestingHrPoint>): Record<string, nu
   return out;
 }
 
+/** Daily summaries: one record with a date for each night or day. */
+export function mapDailyList<T>(r: ListResponse<never>, field: string, pick: (v: Record<string, unknown>) => T | undefined): Record<string, T> {
+  const out: Record<string, T> = {};
+  for (const p of (r.dataPoints ?? []) as Record<string, (Record<string, unknown> & { date?: CivilDate }) | undefined>[]) {
+    const v = p[field];
+    const value = v && pick(v);
+    if (v?.date && value !== undefined && out[civilDate(v.date)] === undefined) out[civilDate(v.date)] = value;
+  }
+  return out;
+}
+
+interface WeightPoint {
+  weight?: { weightGrams?: Num; sampleTime?: { physicalTime?: string; civilTime?: { date?: CivilDate } } };
+}
+
+/** The newest weight of each day, in kg. */
+export function mapWeight(r: ListResponse<WeightPoint>): Record<string, number> {
+  const out: Record<string, { at: string; kg: number }> = {};
+  for (const { weight } of r.dataPoints ?? []) {
+    const grams = num(weight?.weightGrams);
+    const at = weight?.sampleTime?.physicalTime ?? '';
+    const day = weight?.sampleTime?.civilTime?.date ? civilDate(weight.sampleTime.civilTime.date) : at && riyadhDateOf(at);
+    if (!grams || !day) continue;
+    if (!out[day] || at > out[day].at) out[day] = { at, kg: Math.round(grams / 100) / 10 };
+  }
+  return Object.fromEntries(Object.entries(out).map(([d, v]) => [d, v.kg]));
+}
+
+interface ExercisePoint {
+  exercise?: {
+    exerciseType?: string;
+    displayName?: string;
+    activeDuration?: string;
+    interval?: { startTime?: string; endTime?: string; civilStartTime?: { date?: CivilDate } };
+    metricsSummary?: { caloriesKcal?: Num; averageHeartRateBeatsPerMinute?: Num; distanceMillimeters?: Num };
+  };
+}
+
+/** Workouts and walks the band noticed, oldest first in each day. */
+export function mapSessions(r: ListResponse<ExercisePoint>): Record<string, BandSession[]> {
+  const out: Record<string, BandSession[]> = {};
+  for (const { exercise: e } of r.dataPoints ?? []) {
+    const { startTime, endTime, civilStartTime } = e?.interval ?? {};
+    if (!e || !startTime || !endTime) continue;
+    const day = civilStartTime?.date ? civilDate(civilStartTime.date) : riyadhDateOf(startTime);
+    const active = seconds(e.activeDuration) ?? (Date.parse(endTime) - Date.parse(startTime)) / 1000;
+    const m = e.metricsSummary ?? {};
+    const [kcal, avgHr, mm] = [num(m.caloriesKcal), num(m.averageHeartRateBeatsPerMinute), num(m.distanceMillimeters)];
+    (out[day] ??= []).push({
+      type: e.exerciseType ?? 'ACTIVITY',
+      name: e.displayName || 'Activity',
+      start: startTime,
+      end: endTime,
+      minutes: Math.round(active / 60),
+      ...(kcal !== undefined && { kcal: Math.round(kcal) }),
+      ...(avgHr !== undefined && { avgHr: Math.round(avgHr) }),
+      ...(mm !== undefined && { distanceM: Math.round(mm / 1000) }),
+    });
+  }
+  for (const list of Object.values(out)) list.sort((a, b) => a.start.localeCompare(b.start));
+  return out;
+}
+
 export interface SleepPoint {
   sleep?: {
     interval?: { startTime?: string; endTime?: string; civilEndTime?: { date?: CivilDate } };
-    summary?: { minutesAsleep?: string | number };
+    summary?: { minutesAsleep?: string | number; minutesAwake?: string | number; stagesSummary?: { type?: string; minutes?: string | number }[] };
     metadata?: { mainSleep?: boolean; main?: boolean; nap?: boolean };
   };
 }
 
-export interface SleepDay { minutes: number; start?: string; end?: string }
+export interface SleepDay { minutes: number; start?: string; end?: string; stages?: { deep: number; light: number; rem: number; awake: number } }
 
 /** One sleep per wake-up date: the main sleep, or else the longest non-nap session. */
 export function mapSleep(r: ListResponse<SleepPoint>): Record<string, SleepDay> {
@@ -87,6 +211,8 @@ export function mapSleep(r: ListResponse<SleepPoint>): Record<string, SleepDay> 
     if (s.metadata?.nap) continue;
     const date = s.interval.civilEndTime?.date ? civilDate(s.interval.civilEndTime.date) : riyadhDateOf(s.interval.endTime);
     const day: SleepDay = { minutes: Number(s.summary.minutesAsleep), start: s.interval.startTime, end: s.interval.endTime };
+    const stage = (type: string) => num(s.summary?.stagesSummary?.find((x) => x.type === type)?.minutes) ?? 0;
+    if (stage('DEEP') + stage('LIGHT') + stage('REM') > 0) day.stages = { deep: stage('DEEP'), light: stage('LIGHT'), rem: stage('REM'), awake: stage('AWAKE') };
     const main = s.metadata?.mainSleep === true || s.metadata?.main === true;
     const cur = best[date];
     if (!cur || (main && !cur.main) || (main === cur.main && day.minutes > cur.day.minutes)) best[date] = { day, main };

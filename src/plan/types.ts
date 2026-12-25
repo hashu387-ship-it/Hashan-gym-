@@ -49,8 +49,6 @@ export interface ExerciseInfo {
   id: string;
   name: string;
   body: BodyPart;
-  /** free-exercise-db folder id; frames live at /demos/<demo>/0.jpg and 1.jpg */
-  demo: string;
   muscles: string;
   how: string[];
   avoid: string[];

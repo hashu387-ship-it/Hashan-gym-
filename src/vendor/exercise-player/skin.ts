@@ -18,6 +18,8 @@ interface Path {
   bar: Float32Array | null
   parts: Float32Array | null
   rigid: Float32Array | null
+  /** The last key is the same pose as the first. */
+  loops: boolean
 }
 
 const matrix = new Matrix4()
@@ -39,6 +41,54 @@ function apply(m: ArrayLike<number>, k: number, p: Vector3, out: Vector3) {
   )
 }
 
+/** Catmull-Rom weights of the four keys around a point, so speed does not jump at a key. */
+function cubic(t: number, out: Float64Array) {
+  const t2 = t * t
+  const t3 = t2 * t
+  out[0] = -0.5 * t3 + t2 - 0.5 * t
+  out[1] = 1.5 * t3 - 2.5 * t2 + 1
+  out[2] = -1.5 * t3 + 2 * t2 + 0.5 * t
+  out[3] = 0.5 * t3 - 0.5 * t2
+}
+
+/** One joint between keys. Joints with a pivot turn around it, the others blend as plain matrices. */
+function sample(samples: Float32Array, size: number, at: Int32Array, w: Float64Array, i: number, pivot: Vector3 | null, out: Float64Array, k: number) {
+  if (!pivot) {
+    for (let c = 0; c < 12; c++) {
+      let sum = 0
+      for (let j = 0; j < 4; j++) sum += w[j] * samples[at[j] * size + 12 * i + c]
+      out[k + c] = sum
+    }
+    return
+  }
+  let x = 0, y = 0, z = 0, r = 0
+  va.set(0, 0, 0)
+  rotation(samples, at[1] * size + 12 * i, qb)
+  for (let j = 0; j < 4; j++) {
+    const a = at[j] * size + 12 * i
+    rotation(samples, a, qa)
+    const v = qa.dot(qb) < 0 ? -w[j] : w[j]
+    x += v * qa.x
+    y += v * qa.y
+    z += v * qa.z
+    r += v * qa.w
+    va.addScaledVector(apply(samples, a, pivot, vb), w[j])
+  }
+  write(qa.set(x, y, z, r).normalize(), va, pivot, out, k)
+}
+
+/** The matrix that turns by `turn` and carries `pivot` to `to`. */
+function write(turn: Quaternion, to: Vector3, pivot: Vector3, out: Float64Array, k: number) {
+  to.sub(vb.copy(pivot).applyQuaternion(turn))
+  const e = matrix.makeRotationFromQuaternion(turn).elements
+  for (let r = 0; r < 3; r++) {
+    out[k + 4 * r] = e[r]
+    out[k + 4 * r + 1] = e[4 + r]
+    out[k + 4 * r + 2] = e[8 + r]
+    out[k + 4 * r + 3] = to.getComponent(r)
+  }
+}
+
 /** Blend around the joint centre. A plain lerp of two rotations would shrink the limb. */
 function blend(a: ArrayLike<number>, i: number, b: ArrayLike<number>, j: number, t: number, pivot: Vector3, out: Float64Array, k: number) {
   if (t <= 0 || t >= 1) {
@@ -51,14 +101,7 @@ function blend(a: ArrayLike<number>, i: number, b: ArrayLike<number>, j: number,
   apply(a, i, pivot, va)
   apply(b, j, pivot, vb)
   qa.slerp(qb, t)
-  va.lerp(vb, t).sub(vb.copy(pivot).applyQuaternion(qa))
-  const e = matrix.makeRotationFromQuaternion(qa).elements
-  for (let r = 0; r < 3; r++) {
-    out[k + 4 * r] = e[r]
-    out[k + 4 * r + 1] = e[4 + r]
-    out[k + 4 * r + 2] = e[8 + r]
-    out[k + 4 * r + 3] = va.getComponent(r)
-  }
+  write(qa, va.lerp(vb, t), pivot, out, k)
 }
 
 function makeJoint(name: string, rig: string, torso: boolean): Joint {
@@ -120,6 +163,8 @@ export class Skin {
   private readonly rest: Float32Array
   private readonly real: Float64Array
   private readonly dual: Float64Array
+  /** The middle of the skin on each joint, in the axes of that joint. */
+  private readonly middles: Vector3[]
 
   constructor(
     readonly clip: Asset<ClipHeader>,
@@ -155,6 +200,7 @@ export class Skin {
         bar: h.prop && !h.propJoints ? clip.floats(key + 'Bar') : null,
         parts: moving ? clip.floats(key + 'Parts') : null,
         rigid: h.rigid ? clip.floats(key + 'Rigid') : null,
+        loops: samples.subarray(0, 12 * n).every((v, c) => Math.abs(v - samples[(keys - 1) * 12 * n + c]) < 0.002),
       })
     }
     for (const mode of h.offsets ?? []) {
@@ -171,6 +217,13 @@ export class Skin {
     this.bones = rig.array('bones', Uint8Array)
     this.bind = rig.floats('bind')
     this.weld = rig.array('weld', Uint16Array)
+    this.middles = this.joints.map(() => new Vector3())
+    const share = new Float64Array(n)
+    for (let c = 0; c < this.bones.length; c++) {
+      this.middles[this.bones[c]].add(va.fromArray(this.bind, 4 * c))
+      share[this.bones[c]] += this.bind[4 * c + 3]
+    }
+    this.middles.forEach((m, i) => m.divideScalar(share[i] || 1))
     this.points = new Float32Array(this.spans.length * 3)
     this.normals = new Float32Array(this.spans.length * 3)
     this.arm = new Uint8Array(this.spans.length)
@@ -220,42 +273,28 @@ export class Skin {
       if (!(weight > 0)) continue
       const path = this.paths.get(mode) ?? this.paths.get('good')!
       const x = this.depthAt(mode, frame, weights) * (path.keys - 1)
-      const key = Math.min(Math.floor(x), path.keys - 2)
-      const t = x - key
+      const key = Math.max(0, Math.min(Math.floor(x), path.keys - 2))
+      this.around(path, key, x - key)
+      const w = mix
       for (let i = 0; i < n; i++) {
-        const a = 12 * (n * key + i)
-        const b = a + 12 * n
         const k = 12 * i
         const pivot = joints[i].pivot
         if (pivot && total === 0) {
-          blend(path.samples, a, path.samples, b, t, pivot, now, k)
+          sample(path.samples, 12 * n, near, w, i, pivot, now, k)
         } else if (pivot) {
-          blend(path.samples, a, path.samples, b, t, pivot, scratch, 0)
+          sample(path.samples, 12 * n, near, w, i, pivot, scratch, 0)
           blend(now, k, scratch, 0, weight / (total + weight), pivot, now, k)
         } else {
-          for (let c = 0; c < 12; c++) {
-            now[k + c] += weight * (path.samples[a + c] + t * (path.samples[b + c] - path.samples[a + c]))
-          }
+          sample(path.samples, 12 * n, near, w, i, null, scratch, 0)
+          for (let c = 0; c < 12; c++) now[k + c] += weight * scratch[c]
         }
       }
       total += weight
-      if (path.bar) {
-        va.fromArray(path.bar, 3 * key).lerp(vb.fromArray(path.bar, 3 * key + 3), t)
-        this.bar.addScaledVector(va, weight)
-      }
-      if (path.parts) {
-        const start = ends.length * key
-        for (let c = 0; c < ends.length; c++) {
-          const a = path.parts[start + c]
-          ends[c] += weight * (a + t * (path.parts[start + ends.length + c] - a))
-        }
-      }
-      if (path.rigid) {
-        const start = places.length * key
-        for (let c = 0; c < places.length; c++) {
-          const a = path.rigid[start + c]
-          places[c] += weight * (a + t * (path.rigid[start + places.length + c] - a))
-        }
+      for (let j = 0; j < 4; j++) {
+        const share = weight * w[j]
+        if (path.bar) this.bar.addScaledVector(va.fromArray(path.bar, 3 * near[j]), share)
+        if (path.parts) for (let c = 0; c < ends.length; c++) ends[c] += share * path.parts[ends.length * near[j] + c]
+        if (path.rigid) for (let c = 0; c < places.length; c++) places[c] += share * path.rigid[places.length * near[j] + c]
       }
       const ramp = this.ramps.get(mode)
       if (ramp) {
@@ -272,6 +311,32 @@ export class Skin {
     this.shade()
   }
 
+  /** The four keys around a point of a path. A path that ends where it began runs on without a stop. */
+  private around(path: Path, key: number, t: number) {
+    const last = path.keys - 1
+    near[0] = key > 0 ? key - 1 : path.loops ? last - 1 : 0
+    near[1] = key
+    near[2] = key + 1
+    near[3] = key + 2 <= last ? key + 2 : path.loops ? 1 : last
+    cubic(t, mix)
+  }
+
+  /** Where the middle of a joint is at every key of a form, three numbers each. */
+  track(joint: string, mode = 'good') {
+    const i = this.joints.findIndex((j) => j.name === joint)
+    const path = this.paths.get(mode)
+    if (i < 0 || !path) return null
+    const n = this.joints.length
+    const out = new Float32Array(path.keys * 3)
+    for (let key = 0; key < path.keys; key++) apply(path.samples, 12 * (n * key + i), this.middles[i], va).toArray(out, 3 * key)
+    return out
+  }
+
+  /** The path of the bar at every key of the good form, for clips with one bar. */
+  get barTrack() {
+    return this.paths.get('good')?.bar ?? null
+  }
+
   /** Where a hand holds its dumbbell. */
   hold(joint: number, position: Vector3, turn: Quaternion) {
     const k = 12 * joint
@@ -280,7 +345,11 @@ export class Skin {
   }
 
   private depthAt(mode: string, frame: number, weights: Weights) {
-    const value = (this.timings.get(mode) ?? this.depth)[frame]
+    const values = this.timings.get(mode) ?? this.depth
+    const i = Math.min(Math.floor(frame), values.length - 1)
+    // After the last frame the clip starts again, one whole path further.
+    const next = i + 1 < values.length ? values[i + 1] : values[0] + 1
+    const value = values[i] + (frame - i) * (next - values[i])
     // Lift the bar clear of the head before it changes sides.
     const amount = weights[this.clip.header.overheadSwitch ?? ''] ?? 0
     if (amount <= 0 || amount >= 1) return value
@@ -371,3 +440,5 @@ export class Skin {
 }
 
 const scratch = new Float64Array(12)
+const mix = new Float64Array(4)
+const near = new Int32Array(4)

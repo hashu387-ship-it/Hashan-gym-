@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { FitDB } from './db';
 import { BackupError, exportBackup, importBackup } from './backup';
 import { applyBandData, getDay, getSettings, lastSetsFor, saveSettings, updateDay } from './queries';
+import { PLAN_VERSION } from '../plan/defaults';
 
 let db: FitDB;
 let n = 0;
@@ -24,6 +25,11 @@ describe('queries', () => {
     await db.settings.put({ ...(await getSettings(db)), startDate: '2026-11-08', kcalTarget: 1800, planVersion: undefined, swaps: { 'bench-press': 'db-bench' } });
     const s = await getSettings(db);
     expect(s).toMatchObject({ startDate: '2026-12-27', kcalTarget: 1650, goalWeightKg: 80, planVersion: 2, swaps: { 'bench-press': 'db-bench' } });
+  });
+
+  it('keeps every change when a sync and a tap save settings at the same moment', async () => {
+    await Promise.all([getSettings(db), saveSettings({ welcomed: true }, db), saveSettings({ lastSyncAt: '2027-01-12T14:20:00Z' }, db), saveSettings({ largeText: true }, db)]);
+    expect(await getSettings(db)).toMatchObject({ welcomed: true, lastSyncAt: '2027-01-12T14:20:00Z', largeText: true });
   });
 
   it('updates a day', async () => {
@@ -73,10 +79,37 @@ describe('backup', () => {
     expect(await exportBackup(other, new Date(file.exportedAt))).toEqual(file);
   });
 
+  it('keeps every band number, ticked step and workout time, and leaves the sync notes out', async () => {
+    const band = { activeKcal: 420, hrvMs: 38, stepsByHour: [0, null, 210], sessions: [{ type: 'WALKING', name: 'Walk', start: '2027-01-12T09:20:00Z', end: '2027-01-12T09:48:00Z', minutes: 28 }] };
+    await updateDay('2027-01-12', (d) => ({ ...d, band }), db);
+    const workout = { id: '2027-01-12:upperB', date: '2027-01-12', sessionId: 'upperB' as const, sets: [], steps: ['warm:lat-pulldown:0'], startedAt: '2027-01-12T16:00:00Z', finishedAt: '2027-01-12T17:05:00Z' };
+    await db.workouts.put(workout);
+    await db.syncs.put({ id: 'steps', checkedAt: '2027-01-12T14:08:00Z', state: 'ok' });
+    const file = JSON.parse(JSON.stringify(await exportBackup(db)));
+    expect(Object.keys(file.tables)).not.toContain('syncs');
+    const other = new FitDB(`test-${n++}`);
+    await importBackup(file, other);
+    expect((await other.days.get('2027-01-12'))?.band).toEqual(band);
+    expect(await other.workouts.get(workout.id)).toEqual(workout);
+  });
+
   it('still restores a version 1 backup without photos', async () => {
     const counts = await importBackup({ app: 'hashan-fit', version: 1, exportedAt: '', tables: { settings: [], days: [], weighIns: [{ date: '2026-11-13', kg: 95 }], workouts: [], adjustments: [] } }, db);
     expect(counts.weighIns).toBe(1);
     expect(counts.photos).toBe(0);
+  });
+
+  it('keeps the body photos on the phone when an old backup has none', async () => {
+    await db.photos.add({ date: '2027-01-01', pose: 'front', type: 'image/jpeg', bytes: new Uint8Array([1, 2]).buffer });
+    await importBackup({ app: 'hashan-fit', version: 1, exportedAt: '', tables: { settings: [], days: [], weighIns: [], workouts: [], adjustments: [] } }, db);
+    expect(await db.photos.count()).toBe(1);
+  });
+
+  it('moves the settings of an old backup to the current plan, so the app can show them', async () => {
+    await importBackup({ app: 'hashan-fit', version: 1, exportedAt: '', tables: { settings: [{ id: 'main', kcalTarget: 1800, lang: 'ta' }], days: [], weighIns: [], workouts: [], adjustments: [] } }, db);
+    expect(await db.settings.get('main')).toMatchObject({ planVersion: PLAN_VERSION, lang: 'ta' });
+    await importBackup({ app: 'hashan-fit', version: 1, exportedAt: '', tables: { settings: [], days: [], weighIns: [], workouts: [], adjustments: [] } }, db);
+    expect(await db.settings.get('main')).toMatchObject({ planVersion: PLAN_VERSION });
   });
 
   it('rejects a file from another app and leaves data unchanged', async () => {

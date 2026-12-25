@@ -15,6 +15,43 @@ export interface SleepLog {
   start?: string;
   end?: string;
   source: Source;
+  /** Minutes in each sleep stage, when the band could tell them apart. */
+  stages?: { deep: number; light: number; rem: number; awake: number };
+}
+
+/** A workout or walk the band recorded by itself. */
+export interface BandSession {
+  type: string;
+  name: string;
+  start: string;
+  end: string;
+  minutes: number;
+  kcal?: number;
+  avgHr?: number;
+  distanceM?: number;
+}
+
+/** Everything else the band measures in a day. A missing field means no data, never zero. */
+export interface BandVitals {
+  activeKcal?: number;
+  distanceM?: number;
+  floors?: number;
+  activeMin?: { light: number; moderate: number; vigorous: number };
+  zoneMin?: { fatBurn: number; cardio: number; peak: number };
+  sedentaryMin?: number;
+  heart?: { min: number; avg: number; max: number };
+  hrvMs?: number;
+  spo2?: { avg: number; low: number; high: number };
+  breaths?: number;
+  skinTemp?: { night: number; base?: number };
+  vo2?: { value: number; level?: string; estimated?: boolean };
+  /** Weight found in Google Health. Shown only; Friday weigh-ins stay yours. */
+  scaleKg?: number;
+  sessions?: BandSession[];
+  /** Steps in each hour of the day. Null means no data for that hour. */
+  stepsByHour?: (number | null)[];
+  /** Lowest, average and highest pulse in each half hour. */
+  heartByHalfHour?: ([number, number, number] | null)[];
 }
 
 export interface DayLog {
@@ -27,6 +64,7 @@ export interface DayLog {
   restingHr?: Sourced<number>;
   kcalBurned?: Sourced<number>;
   bp?: { sys: number; dia: number };
+  band?: BandVitals;
 }
 
 export interface WorkoutLog {
@@ -37,6 +75,22 @@ export interface WorkoutLog {
   sets: SetLog[];
   cardioMinutes?: number;
   finishedAt?: string;
+  /** When "Start" was pressed, so the plan can show real clock times. */
+  startedAt?: string;
+  /** Warm-up, stretch and cardio steps ticked off, by step id. */
+  steps?: string[];
+}
+
+/** How the last sync of one measurement went. */
+export interface SyncRecord {
+  id: string;
+  /** ok: values came. empty: allowed and working, but no data in the last 14 days. */
+  state: 'ok' | 'empty' | 'no_permission' | 'error';
+  checkedAt: string;
+  /** Last time values came. */
+  okAt?: string;
+  /** Newest day with a value. */
+  latest?: string;
 }
 
 export interface Adjustment {
@@ -64,6 +118,7 @@ export class FitDB extends Dexie {
   workouts!: Table<WorkoutLog, string>;
   adjustments!: Table<Adjustment, string>;
   photos!: Table<Photo, number>;
+  syncs!: Table<SyncRecord, string>;
 
   constructor(name = 'hashan-fit') {
     super(name);
@@ -75,6 +130,7 @@ export class FitDB extends Dexie {
       adjustments: 'date',
     });
     this.version(2).stores({ photos: '++id, date' });
+    this.version(3).stores({ syncs: 'id' });
   }
 }
 

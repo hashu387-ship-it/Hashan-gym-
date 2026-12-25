@@ -1,19 +1,15 @@
 /** UI text in English and Tamil. Missing Tamil keys fall back to English. */
 
+import { TA_UI } from './ta-ui';
+
 export type Lang = 'en' | 'ta';
 
 export const EN = {
-  'tab.home': 'Home',
-  'tab.workout': 'Workout',
-  'tab.stats': 'Stats',
-  'tab.plan': 'Plan',
-  'home.welcome': 'Welcome back!',
 
   'coach.morning': 'Today with your coach',
   'coach.evening': "Today's score",
   'coach.planGym': '{session} at {time} tonight.',
   'coach.planRest': 'Rest day. Just walk {steps} steps.',
-  'coach.before': 'Your plan starts {date}. Get ready: buy Greek yogurt or whey, weigh yourself, and take your first front and side photos on the Stats tab.',
   'coach.focusStart': 'Today: stay near {kcal} kcal and reach {protein} g protein. Log every meal.',
   'coach.focusGreat': 'You are doing everything right. Same again today.',
   'coach.focus.calories': 'Focus: stay close to {kcal} kcal. Log each meal right after you eat it.',
@@ -25,7 +21,7 @@ export const EN = {
   'coach.tip.calories': 'Calories were off today. Tomorrow, log breakfast first and plan lunch before you get hungry.',
   'coach.tip.protein': 'Protein was low. Add a whey shake or 200 g of grilled chicken tomorrow.',
   'coach.tip.steps': 'Steps were low. A 20-minute walk after dinner adds about 2,500 steps.',
-  'coach.tip.workout': 'You missed the workout. Pick it from the Workout tab tomorrow, or do it on Friday.',
+  'coach.tip.workout': 'You missed the workout. Pick it in Train tomorrow, or do it on Friday.',
   'coach.tip.water': 'Water was low. Drink a glass with every meal and one after the gym.',
   'score.calories': 'Calories',
   'score.protein': 'Protein',
@@ -36,10 +32,8 @@ export const EN = {
   'energy.title': 'Energy balance',
   'energy.eaten': 'Eaten',
   'energy.burned': 'Burned',
-  'energy.burnGoal': 'Burn goal {kcal}',
   'energy.gap': "Today's gap",
   'energy.estimated': 'estimated',
-  'energy.fitbit': 'from Fitbit',
   'energy.perWeek': 'At this gap you lose about {kg} kg a week.',
   'energy.noFood': 'Log your meals to see your gap.',
   'energy.partial': 'Log the rest of today\'s meals to see your full gap.',
@@ -76,7 +70,6 @@ export const EN = {
   'badge.pbs': '{n} personal bests',
   'badge.score90': 'A 90+ day',
   'badge.goal': 'Goal reached: {kg} kg',
-  'pb.toast': 'New personal best: {name}!',
 
   'week.title': 'Week in review',
   'week.weight': 'Weight',
@@ -122,13 +115,7 @@ export const EN = {
   'settings.language': 'Language',
   'settings.bigText': 'Bigger text and buttons',
   'settings.voice': 'Voice coach in the gym',
-  'settings.goal': 'Goal weight (kg)',
 
-  'howto.works': 'Works',
-  'howto.steps': 'How to do it',
-  'howto.avoid': 'Avoid',
-  'howto.3d': '3D model',
-  'howto.photos': 'Photos',
   '3d.pause': 'Pause',
   '3d.play': 'Play',
   '3d.slow': 'Slow motion',
@@ -153,17 +140,11 @@ export const EN = {
 export type Key = keyof typeof EN;
 
 export const TA: Partial<Record<Key, string>> = {
-  'tab.home': 'முகப்பு',
-  'tab.workout': 'பயிற்சி',
-  'tab.stats': 'புள்ளிவிவரம்',
-  'tab.plan': 'திட்டம்',
-  'home.welcome': 'மீண்டும் வருக!',
 
   'coach.morning': 'இன்று உங்கள் பயிற்சியாளருடன்',
   'coach.evening': 'இன்றைய மதிப்பெண்',
   'coach.planGym': 'இன்றிரவு {time} மணிக்கு {session}.',
   'coach.planRest': 'ஓய்வு நாள். {steps} அடிகள் மட்டும் நடங்கள்.',
-  'coach.before': 'உங்கள் திட்டம் {date} அன்று தொடங்குகிறது. தயாராகுங்கள்: Greek yogurt அல்லது whey வாங்குங்கள், எடை பாருங்கள், Stats பக்கத்தில் முதல் முன்பக்க, பக்கவாட்டுப் புகைப்படங்களை எடுங்கள்.',
   'coach.focusStart': 'இன்று: {kcal} kcal அளவில் சாப்பிடுங்கள், {protein} g புரதம் எட்டுங்கள். ஒவ்வொரு உணவையும் பதிவு செய்யுங்கள்.',
   'coach.focusGreat': 'நீங்கள் எல்லாவற்றையும் சரியாகச் செய்கிறீர்கள். இன்றும் அதையே தொடருங்கள்.',
   'coach.focus.calories': 'கவனம்: {kcal} kcal அளவுக்கு அருகில் இருங்கள். சாப்பிட்ட உடனே உணவைப் பதிவு செய்யுங்கள்.',
@@ -186,10 +167,8 @@ export const TA: Partial<Record<Key, string>> = {
   'energy.title': 'சக்தி சமநிலை',
   'energy.eaten': 'சாப்பிட்டது',
   'energy.burned': 'எரித்தது',
-  'energy.burnGoal': 'எரிக்க வேண்டியது {kcal}',
   'energy.gap': 'இன்றைய இடைவெளி',
   'energy.estimated': 'மதிப்பீடு',
-  'energy.fitbit': 'Fitbit-இலிருந்து',
   'energy.perWeek': 'இந்த இடைவெளியில் வாரத்துக்கு சுமார் {kg} kg குறையும்.',
   'energy.noFood': 'இடைவெளியைப் பார்க்க உணவுகளைப் பதிவு செய்யுங்கள்.',
   'energy.partial': 'முழு இடைவெளியைப் பார்க்க இன்றைய மற்ற உணவுகளையும் பதிவு செய்யுங்கள்.',
@@ -226,7 +205,6 @@ export const TA: Partial<Record<Key, string>> = {
   'badge.pbs': '{n} தனிப்பட்ட சாதனைகள்',
   'badge.score90': '90+ மதிப்பெண் நாள்',
   'badge.goal': 'இலக்கு அடைந்தது: {kg} kg',
-  'pb.toast': 'புதிய தனிப்பட்ட சாதனை: {name}!',
 
   'week.title': 'இந்த வாரம்',
   'week.weight': 'எடை',
@@ -272,13 +250,7 @@ export const TA: Partial<Record<Key, string>> = {
   'settings.language': 'மொழி',
   'settings.bigText': 'பெரிய எழுத்தும் பொத்தான்களும்',
   'settings.voice': 'gym-இல் குரல் பயிற்சியாளர்',
-  'settings.goal': 'இலக்கு எடை (kg)',
 
-  'howto.works': 'வேலை செய்யும் தசைகள்',
-  'howto.steps': 'எப்படிச் செய்வது',
-  'howto.avoid': 'தவிர்க்க வேண்டியவை',
-  'howto.3d': '3D மாதிரி',
-  'howto.photos': 'புகைப்படங்கள்',
   '3d.pause': 'நிறுத்து',
   '3d.play': 'இயக்கு',
   '3d.slow': 'மெதுவாக',
@@ -300,7 +272,17 @@ export const TA: Partial<Record<Key, string>> = {
   'unit.to': '{a} முதல் {b}',
 };
 
+/** Newer screens use the English sentence itself as the key, with the Tamil in ta-ui.ts. */
+const NUMBER = /[+-]?\d+(?:,\d{3})*(?:\.\d+)?/g;
+
+/** Tamil for a sentence that already has its numbers in it, like "Last time 3x9 at 40 kg". */
+function withNumbers(text: string): string | undefined {
+  const numbers = text.match(NUMBER);
+  const shape = numbers && TA_UI[text.replace(NUMBER, '#')];
+  return shape ? shape.replace(/#/g, () => numbers.shift() ?? '') : undefined;
+}
+
 export function translate(lang: Lang, key: Key, vars?: Record<string, string | number>): string {
-  const text = (lang === 'ta' && TA[key]) || EN[key] || String(key);
+  const text = (lang === 'ta' && (TA[key] ?? TA_UI[key] ?? withNumbers(String(key)))) || EN[key] || String(key);
   return vars ? text.replace(/\{(\w+)\}/g, (_, k: string) => (k in vars ? String(vars[k]) : `{${k}}`)) : text;
 }

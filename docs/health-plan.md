@@ -276,7 +276,7 @@ These numbers are estimates for typical restaurant portions. You can change any 
 
 ### How to do each exercise
 
-In the app, every exercise has a **How to** button. It opens a moving **3D model** of the exercise that you can turn with your finger, slow down, and use to see which muscles work. Under it, tap a common mistake (for example "Elbows flare out") to see the wrong form marked in red, then **Correct form** to see it done right in green. The **Photos** tab shows real start and end photos, and below are the steps to follow and the mistakes to avoid.
+In the app, every exercise in your plan of the day (**Train**) has its own moving **3D figure**. Turn it with your finger, slow it down, and see which muscles work. Tap a common mistake (for example "Elbows flare out") to see the wrong form next to the correct one. The steps to follow, how to set up, where you should feel it and the mistakes to avoid are right under it.
 
 ### How to read the session tables
 
@@ -637,51 +637,50 @@ If you are not sure about the result, ask a pharmacist or a doctor before you ta
 
 ## 8. Using the app
 
-The Hashan Fit app has tools to keep you going every day. Here is what each one does.
+The app has five screens at the bottom: **Today**, **Train**, **Body**, **Fuel** and **Vitals**. Settings are behind the round **H** button at the top right.
 
-### Energy balance (Home)
+### Today
 
-- The card shows the calories you ate (from what you log) and the calories you burned. Burned comes from your Fitbit once it syncs. Before that, the app estimates it from your steps and your workout, and says "estimated".
-- The ring fills up towards today's burn goal: 2,850 kcal on gym days and 2,450 kcal on Friday.
-- Under the numbers you see today's gap (burned minus eaten). On a gym day, aim for a gap of about 1,200 kcal. The card also says how much that gap would take off in a week.
+- The 3D figure is you, now. Muscles you trained in the last days glow. The ring under the feet fills with the calories you burned, up to today's goal: 2,850 kcal on gym days and 2,450 kcal on Friday. Turn the figure with your finger, and tap a number to see its details.
+- **Your day** is the whole day in order, minute by minute: wake up, meals, Lipo 6, gym, dinner, screens away and sleep. Each stop has its own button, for example **Add food** or **Start the workout**.
+- **Energy balance** shows calories burned and eaten, and today's gap. On a gym day, aim for a gap of about 1,200 kcal. It says "Measured by Fitbit" when the band sent the number, and "Estimate" when the app worked it out from your steps and workout.
+- **Today with your coach** gives one thing to focus on. After 6 PM it becomes a score out of 100: calories 25 points, protein 25, steps 20, workout 20 (rest days get these for free) and water 10.
+- **Goal date:** from your Friday weigh-ins the app works out when you reach 80 kg. Until you have two weigh-ins at least 10 days apart, it shows the planned date (about 21 April 2027).
+- **Streaks** grow each day you hit a target: protein (at least 90 percent of 160 g), steps, workouts and logging your food. Friday rest days do not break the workout streak.
+- On Friday and Saturday, **Week in review** sums up your week.
 
-### Goal date (Home and Stats)
+### Train
 
-- The app uses your Friday weigh-ins to predict the date you reach 80 kg. Until you have two weigh-ins at least 10 days apart, it shows the planned date (about 21 April 2027).
-- On Stats it also says how many days ahead of or behind the plan you are.
-- The more weeks you log, the better the guess. Keep going and watch the date come closer.
+- The plan of the day from the first warm-up step to the last stretch, with a clock time for each step. Every exercise has everything in one place: the 3D figure, sets, reps, weight, plates on each side, rest, seconds down and up, breathing, warm-up sets, how to do it, how to set up, where to feel it, and what to avoid.
+- Turn the figure with your finger, slow it down, or move through the rep yourself. Tap a mistake to see it next to the correct form.
+- **Machine busy? Swap it** shows other exercises for the same muscles. Your choice is remembered.
+- **Start live workout** takes you through the session one step at a time. It counts your reps at the right speed, runs the rest timer, and keeps the screen on. Every set is saved as soon as you tap **Done**, and you can close it and continue later.
+- **Voice coach** reads out each exercise and the rest timer, so you do not need to look at your phone. In Tamil it uses a Tamil voice if your phone has one, otherwise English.
 
-### Streaks and badges
+### Body
 
-- A streak grows each day you hit a target: protein (at least 90 percent of 160 g), steps, workouts and logging your food. Friday rest days do not break the workout streak.
-- You get a badge for every 2 kg you lose: at 94, 92, 90, 88, 86, 84, 82 and 80 kg. There are also badges for workouts, personal bests, streaks and a 90+ day. All badges are on the Stats tab.
+- **Muscles** shows which muscles are still recovering and for how many more hours. Tap a muscle to see which exercises train it. This is worked out from the sets you log. It is a guide, not a measurement.
+- **Time machine** shows how a body changes from 96 to 80 kg. It is an illustration, not a scan of you.
+- **Weigh in** every Friday: weight, waist, chest, arm and, while you take Lipo 6, blood pressure.
+- Every week, take a front photo and a side photo. They stay only on your phone. The slider compares before and after.
+- You also find your strength, hard sets for each muscle, weekly averages and all badges here. You get a badge for every 2 kg you lose, from 94 to 80 kg.
 
-### Daily coach
+### Fuel
 
-- **Morning:** a card with today's plan and one thing to focus on.
-- **Evening (after 6 PM):** a score out of 100 for your day, and one tip. Calories 25 points, protein 25, steps 20, workout 20 (rest days get these for free) and water 10.
+- Water, meals, calories and protein. Add your usual breakfast in one tap, search the food list, or type your own item.
+- **Hungry? Quick help** has low-calorie snacks and tricks that stop cravings.
+- In the food list, **Go**, **Careful** and **Avoid** tell you what to order on delivery days.
 
-### Hungry? and Week in review
+### Vitals
 
-- In the food card on Home, tap **Hungry? Quick help** for low-calorie snacks and tricks that stop cravings.
-- On Friday and Saturday, a **Week in review** card on Home sums up your week.
+- Everything the app can read from your Fitbit through Google Health: 18 measurements in all. Each one shows where the number comes from. Tap it to see the last 14 days and when it was last checked.
+- "No data" is not the same as 0. It means that Google Health sent nothing, and the line under it says why.
+- Your band sends its numbers to the Google Health app first. If the numbers look old, open that app near your band, wait a moment, and tap **Sync now** here.
 
-### Body check-ins
+### Settings
 
-- Every week, take a front photo and a side photo. The photos stay only on your phone.
-- A before and after slider lets you compare your photos.
-- Every Friday, measure your waist, chest and arm.
-
-### Voice coach in the gym
-
-- The app reads out each exercise and the rest timer, so you do not need to look at your phone.
-- Tap **Voice coach** at the top of the **Workout** tab. In Tamil it uses a Tamil voice if your phone has one, otherwise English.
-
-### Bigger text and Tamil
-
-- **Bigger text** makes the words and buttons easier to read and tap.
-- **Tamil** switches the language to Tamil. This plan is also in Tamil.
-- Turn these on in **Plan**, then **Settings**.
+- **Bigger text and buttons**, **Tamil**, the voice coach, Fitbit, calendar reminders, targets and dates.
+- **Save backup** once a week. Your data is only on your phone.
 
 ---
 

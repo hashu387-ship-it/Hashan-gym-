@@ -1,6 +1,7 @@
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { CLIPS, posterOf } from './clips';
 import { EXERCISES, EXERCISE_BY_ID } from './exercises';
 import { FOODS } from './foods';
 import motion3d from './motion3d-catalog.json';
@@ -27,16 +28,12 @@ describe('exercise catalog', () => {
       expect(e.avoid.length, e.id).toBeGreaterThanOrEqual(1);
     }
   });
-
-  it('has both demo frames on disk for every exercise', () => {
-    const missing = EXERCISES.flatMap((e) =>
-      [0, 1].map((f) => `public/demos/${e.demo}/${f}.jpg`).filter((p) => !existsSync(resolve(p))),
-    );
-    expect(missing).toEqual([]);
-  });
 });
 
 describe('3D exercises', () => {
+  it('has a still picture of the 3D figure for every exercise and warm-up move', () => {
+    expect(Object.keys(CLIPS).filter((id) => !existsSync(resolve(`public${posterOf(id)}`)))).toEqual([]);
+  });
   const entries = motion3d as Record<string, { clip: string; mistakes: unknown[] }>;
   it('has a 3D model for every exercise in the catalog', () => {
     expect(EXERCISES.filter((e) => !entries[e.id]).map((e) => e.id)).toEqual([]);
