@@ -85,6 +85,13 @@ describe('auth flow', () => {
     expect(cookiesOf(res)[0]).toContain('HttpOnly');
   });
 
+  it('never shows the owner email to a visitor who is not signed in', async () => {
+    const res = await authStart(env, NOW);
+    const all = decodeURIComponent([...res.headers.entries()].flat().join(' '));
+    expect(all).not.toContain('hashan@example.com');
+    expect(all).not.toContain('login_hint');
+  });
+
   it('stores the refresh token in an encrypted cookie and shows a pairing code', async () => {
     const { state, oauthCookie } = await startedFlow();
     const fetchFn = vi.fn(async () => jsonRes(200, { refresh_token: 'RT1', id_token: idToken('Hashan@example.com'), scope: 'openid' }));
@@ -120,6 +127,7 @@ describe('auth flow', () => {
       url.includes('revoke') ? jsonRes(200, {}) : jsonRes(200, { refresh_token: 'RT2', id_token: idToken('someone@else.com') }));
     const res = await authCallback(callbackReq(state, oauthCookie), env, fetchFn as unknown as typeof fetch, NOW);
     expect(res.status).toBe(403);
+    expect(await res.text()).not.toContain('hashan@example.com');
     expect(cookiesOf(res).some((c) => c.startsWith('hf_rt=') && !c.includes('Max-Age=0'))).toBe(false);
     expect(fetchFn.mock.calls.some((c) => String(c[0]).includes('revoke'))).toBe(true);
   });

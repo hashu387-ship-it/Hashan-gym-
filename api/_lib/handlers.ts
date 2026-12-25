@@ -76,7 +76,10 @@ function emailFromIdToken(idToken: unknown): { email: string; verified: boolean 
   }
 }
 
-/** GET /api/auth/start - sends the user to Google sign-in. */
+/**
+ * GET /api/auth/start - sends the user to Google sign-in.
+ * This link is public, so it must not carry the owner's email (no login_hint).
+ */
 export async function authStart(env: Env, now = Date.now()): Promise<Response> {
   const state = randomB64url(16);
   const verifier = randomB64url(32);
@@ -90,7 +93,6 @@ export async function authStart(env: Env, now = Date.now()): Promise<Response> {
     access_type: 'offline',
     prompt: 'consent',
     include_granted_scopes: 'true',
-    login_hint: env.allowedEmail,
     state,
     code_challenge: await sha256B64url(verifier),
     code_challenge_method: 'S256',
@@ -129,7 +131,7 @@ export async function authCallback(req: Request, env: Env, fetchFn: Fetch, now =
   const who = emailFromIdToken(tok.id_token);
   if (!who || !who.verified || who.email !== env.allowedEmail) {
     if (tok.refresh_token) await fetchFn(REVOKE_URL, form({ token: tok.refresh_token })).catch(() => undefined);
-    return page(403, 'Wrong Google account', [`Please sign in with ${env.allowedEmail}. This app only works for that account.`], { appUrl, setCookies: [clearOAuth] });
+    return page(403, 'Wrong Google account', ['This app only works for its owner. Sign in with the Google account you saved as ALLOWED_EMAIL in Vercel, the same one you use in the Google Health app.'], { appUrl, setCookies: [clearOAuth] });
   }
   if (!tok.refresh_token) {
     return page(400, 'Google did not give lasting access', ['Open your Google account, go to Security, Third-party connections, remove Hashan Fit, then connect again.'], { appUrl, setCookies: [clearOAuth] });

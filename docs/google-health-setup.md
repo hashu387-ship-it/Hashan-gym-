@@ -16,13 +16,11 @@ It takes about 20 minutes. You only do it once.
 
 Make sure you have these:
 
-1. **Your Google account.** Use the same account you use in the Google Health app.
+1. **Your Google account.** Use the same account you use in the Google Health app. It must be a personal Google account (such as Gmail), not a work account.
 2. **The Google Health app on your iPhone.** Your Fitbit Air must already be syncing in that app. Open it now and check that today's steps are there.
 3. **Your Vercel login.** This is the account that hosts Hashan Fit.
-4. **Your app's web address.** Claude gives you this. It looks like `hashan-fit.vercel.app`.
+4. **Your app's web address:** `https://hashan-fit.vercel.app`.
 5. **Hashan Fit on your iPhone home screen.**
-
-In this guide, the app's address is written as `<your-app-domain>`. Each time you see it, type your real address instead. Do not type the `<` and `>` signs.
 
 ---
 
@@ -118,12 +116,6 @@ When you finish, the app must have exactly these five scopes, and no others:
 6. Under **Authorized redirect URIs**, click **Add URI** and type:
 
    ```
-   https://<your-app-domain>/api/auth/callback
-   ```
-
-   For example, if Claude gives you `hashan-fit.vercel.app`, type:
-
-   ```
    https://hashan-fit.vercel.app/api/auth/callback
    ```
 
@@ -135,7 +127,7 @@ When you finish, the app must have exactly these five scopes, and no others:
 
 > **Copy the Client secret now.** Google may not show it again. If you lose it, open the client on the Credentials page and add a new secret.
 
-**About the address:** the real domain is the Vercel address that Claude gives you, for example `hashan-fit.vercel.app`. If the address ever changes, come back here and update the redirect URI.
+**If the app's address ever changes,** come back here and update the redirect URI. `APP_ORIGIN` in Vercel must change too.
 
 ---
 
@@ -159,13 +151,15 @@ Make a new key only for this. Do not use a password you already have. Keep it pr
 ## Step 7. Add the Vercel environment variables
 
 1. Go to the Vercel dashboard: https://vercel.com/dashboard. Log in.
-2. Click your **Hashan Fit** project.
+2. Click your **hashan-fit** project.
 3. Click **Settings** at the top.
 4. Click **Environment Variables** in the left menu.
-5. Add these five variables. For each one:
-   - Type the name in **Key**.
+5. `APP_ORIGIN` is already there. Claude added it, because it is only your public web address. Leave it as it is.
+6. Add these four variables. For each one:
+   - Type the name in **Key**, exactly as written below.
    - Paste the value in **Value**.
    - Under **Environments**, choose **Production** only.
+   - If you can choose a type, choose **Secret**. Vercel then hides the value.
    - Click **Save**.
 
 | Variable | Value |
@@ -174,16 +168,14 @@ Make a new key only for this. Do not use a password you already have. Keep it pr
 | `GOOGLE_CLIENT_SECRET` | the Client secret from step 5 |
 | `TOKEN_ENC_KEY` | the key from step 6 |
 | `ALLOWED_EMAIL` | your Google email |
-| `APP_ORIGIN` | `https://<your-app-domain>`, with no trailing slash |
 
 A few tips:
 
 - Do not add spaces before or after a value.
 - `ALLOWED_EMAIL` must be the same Google account you use in the Google Health app.
-- `APP_ORIGIN` looks like `https://hashan-fit.vercel.app`. There is no `/` at the end.
-- If you see a **Sensitive** switch, you can turn it on. Then Vercel hides the value.
+- `ALLOWED_EMAIL` is never shown to visitors. It only decides who can connect.
 
-6. **Redeploy.** The new variables only work after a new deployment.
+7. **Redeploy.** The new variables only work after a new deployment. Tell Claude "I added them" and Claude can redeploy for you. Or do it yourself:
    - Click **Deployments** at the top.
    - Find the newest deployment, at the top of the list.
    - Click the **...** menu on the right of it.
@@ -256,7 +248,7 @@ The pairing code is private, like a password. Do not share it.
 
 ## Step 11. Check it worked
 
-1. Open the **Today** tab.
+1. Open the **Home** tab.
 2. Look at the sync line. It shows "Fitbit synced ..." (for example, "Fitbit synced 10 min ago").
 3. Your steps and last night's sleep fill in from the band.
 
@@ -274,7 +266,7 @@ Good to know:
 | You see | What to do |
 |---|---|
 | "Fitbit connection expired" | Tap **Reconnect**. |
-| "Fitbit sync is not set up yet" | An environment variable is missing, or you did not redeploy. Check all five in step 7, then redeploy. |
+| "Fitbit sync is not set up yet" | An environment variable is missing, or you did not redeploy. Check in step 7 that all five are there (your four, plus `APP_ORIGIN`), then redeploy. |
 | "Account not linked" | Open the Google Health app and finish its setup. Then try again. |
 | "Wrong account" | Sign in with the email you set in `ALLOWED_EMAIL`. |
 | You want to disconnect | Tap **Plan**, then **Settings**, then **Fitbit**, then **Disconnect**. |
