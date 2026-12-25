@@ -48,12 +48,22 @@ export interface Adjustment {
   accepted: boolean;
 }
 
+/** A body check-in photo, kept only on this phone. Stored as bytes (safer than Blob in iOS IndexedDB). */
+export interface Photo {
+  id?: number;
+  date: string;
+  pose: 'front' | 'side';
+  type: string;
+  bytes: ArrayBuffer;
+}
+
 export class FitDB extends Dexie {
   settings!: Table<Settings, string>;
   days!: Table<DayLog, string>;
   weighIns!: Table<WeighIn, string>;
   workouts!: Table<WorkoutLog, string>;
   adjustments!: Table<Adjustment, string>;
+  photos!: Table<Photo, number>;
 
   constructor(name = 'hashan-fit') {
     super(name);
@@ -64,6 +74,7 @@ export class FitDB extends Dexie {
       workouts: 'id, date, sessionId',
       adjustments: 'date',
     });
+    this.version(2).stores({ photos: '++id, date' });
   }
 }
 

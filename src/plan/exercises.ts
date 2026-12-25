@@ -584,7 +584,7 @@ export const EXERCISES: ExerciseInfo[] = [
       'Ride at an easy, talking pace (about 113-132 bpm).',
       'Ease off for the last 2 minutes.',
     ],
-    avoid: ['Seat too low.', 'Resistance so high you bounce.'],
+    avoid: ['Seat too low.', 'Resistance so low you bounce in the saddle.'],
   },
   {
     id: 'elliptical', name: 'Elliptical', body: 'full', demo: 'Elliptical_Trainer',

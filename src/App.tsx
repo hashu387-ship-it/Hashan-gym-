@@ -7,17 +7,26 @@ import { ProgressScreen } from './screens/Progress';
 import { TodayScreen } from './screens/Today';
 import { Welcome } from './screens/Welcome';
 import { WorkoutScreen } from './screens/Workout';
-import { AppProvider, useApp, type Tab } from './state';
+import { AppProvider, useApp, useT, type Tab } from './state';
+import { BadgeCelebration } from './components/HubCards';
+import { useHub } from './hub';
 
-const TABS: { id: Tab; label: string; icon: ReactElement }[] = [
-  { id: 'today', label: 'Home', icon: <IconHome /> },
-  { id: 'workout', label: 'Workout', icon: <IconDumbbell /> },
-  { id: 'progress', label: 'Stats', icon: <IconChart /> },
-  { id: 'plan', label: 'Plan', icon: <IconBook /> },
+const TABS: { id: Tab; label: string; key: string; icon: ReactElement }[] = [
+  { id: 'today', label: 'Home', key: 'tab.home', icon: <IconHome /> },
+  { id: 'workout', label: 'Workout', key: 'tab.workout', icon: <IconDumbbell /> },
+  { id: 'progress', label: 'Stats', key: 'tab.stats', icon: <IconChart /> },
+  { id: 'plan', label: 'Plan', key: 'tab.plan', icon: <IconBook /> },
 ];
+
+function Celebrations() {
+  const { settings } = useApp();
+  const hub = useHub();
+  return <BadgeCelebration hub={hub} settings={settings} />;
+}
 
 function Shell() {
   const { tab, setTab, settings } = useApp();
+  const tr = useT();
   if (!settings.welcomed) return <Welcome onStart={() => void saveSettings({ welcomed: true })} />;
   return (
     <>
@@ -34,6 +43,7 @@ function Shell() {
               key={t.id}
               className={`tab${tab === t.id ? ' on' : ''}`}
               aria-label={t.label}
+              title={tr(t.key)}
               aria-current={tab === t.id ? 'page' : undefined}
               onClick={() => {
                 setTab(t.id);
@@ -46,6 +56,7 @@ function Shell() {
         </div>
       </nav>
       <ToastHost />
+      <Celebrations />
     </>
   );
 }

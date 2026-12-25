@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import catalog from '../plan/motion3d-catalog.json';
 import type { ExercisePlayer } from '../vendor/exercise-player';
+import type { ExerciseText } from '../i18n/exercises';
+import { useT } from '../state';
 
 interface Entry {
   clip: string;
@@ -24,7 +26,9 @@ type Status = 'loading' | 'ready' | 'failed';
  * Drag to turn the body. Shows the working muscles and each common mistake next to the correct form.
  * Falls back to `fallback` when 3D cannot run (no WebGL) or the files cannot load.
  */
-export function Exercise3D({ exerciseId, fallback }: { exerciseId: string; fallback: ReactNode }) {
+export function Exercise3D({ exerciseId, fallback, text }: { exerciseId: string; fallback: ReactNode; text?: ExerciseText }) {
+  const t = useT();
+  const mLabel = (id: string, en: string) => text?.mistake(id, en) ?? en;
   const entry = ENTRIES[exerciseId];
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const playerRef = useRef<ExercisePlayer | null>(null);
@@ -73,10 +77,10 @@ export function Exercise3D({ exerciseId, fallback }: { exerciseId: string; fallb
     <div className="three-d">
       <div className="three-stage">
         <canvas ref={canvasRef} className="three-canvas" aria-label={`3D model of ${entry.name}. Drag to turn it.`} />
-        {status === 'loading' && <div className="three-loading">Loading 3D model...</div>}
+        {status === 'loading' && <div className="three-loading">{t('3d.loading')}</div>}
         {mistake !== null && (
           <span className={`three-badge ${wrong ? 'bad' : 'good'}`}>
-            {wrong ? `Mistake: ${entry.mistakes[mistake].label}` : 'Correct form'}
+            {wrong ? t('3d.mistake', { label: mLabel(entry.mistakes[mistake].id, entry.mistakes[mistake].label) }) : t('3d.correct')}
           </span>
         )}
       </div>
@@ -85,22 +89,22 @@ export function Exercise3D({ exerciseId, fallback }: { exerciseId: string; fallb
         <button className="chip soft" disabled={status !== 'ready'} onClick={() => {
           if (playing) p?.pause(); else p?.play();
           setPlaying(!playing);
-        }}>{playing ? 'Pause' : 'Play'}</button>
+        }}>{playing ? t('3d.pause') : t('3d.play')}</button>
         <button className={`chip ${slow ? '' : 'soft'}`} disabled={status !== 'ready'} onClick={() => {
           if (p) p.speed = slow ? 1 : 0.5;
           setSlow(!slow);
-        }}>Slow motion</button>
-        <span className="tiny muted">Drag to turn the body</span>
+        }}>{t('3d.slow')}</button>
+        <span className="tiny muted">{t('3d.drag')}</span>
       </div>
 
       {entry.muscles.length > 1 && (
         <div style={{ marginTop: 10 }}>
-          <div className="tiny muted">Muscles worked</div>
+          <div className="tiny muted">{t('3d.muscles')}</div>
           <div className="chips" style={{ marginTop: 4 }}>
-            <button className={`chip${muscle === 0 ? ' on' : ''}`} onClick={() => { setMuscle(0); p?.select(0); }}>All</button>
+            <button className={`chip${muscle === 0 ? ' on' : ''}`} onClick={() => { setMuscle(0); p?.select(0); }}>{t('3d.all')}</button>
             {entry.muscles.map((m, i) => (
               <button key={m.name} className={`chip${muscle === i + 1 ? ' on' : ''}`} onClick={() => { setMuscle(i + 1); p?.select(i + 1); }}>
-                {m.name}
+                {text?.muscle(m.name) ?? m.name}
               </button>
             ))}
           </div>
@@ -109,18 +113,18 @@ export function Exercise3D({ exerciseId, fallback }: { exerciseId: string; fallb
 
       {entry.mistakes.length > 0 && (
         <div style={{ marginTop: 12 }}>
-          <div className="tiny muted">See the common mistakes</div>
+          <div className="tiny muted">{t('3d.mistakes')}</div>
           <div className="chips" style={{ marginTop: 4, flexWrap: 'wrap' }}>
             {entry.mistakes.map((m, i) => (
               <button key={m.id} className={`chip${mistake === i ? ' coral' : ' soft'}`} disabled={status !== 'ready'}
-                onClick={() => showMistake(i, true)}>{m.label}</button>
+                onClick={() => showMistake(i, true)}>{mLabel(m.id, m.label)}</button>
             ))}
           </div>
           {mistake !== null && (
             <div className="row wrap" style={{ marginTop: 8 }}>
-              <button className={`chip ${wrong ? 'coral' : 'soft'}`} onClick={() => showMistake(mistake, true)}>Wrong form</button>
-              <button className={`chip ${wrong ? 'soft' : 'lime'}`} onClick={() => showMistake(mistake, false)}>Correct form</button>
-              <button className="chip soft" onClick={() => showMistake(null)}>Whole body</button>
+              <button className={`chip ${wrong ? 'coral' : 'soft'}`} onClick={() => showMistake(mistake, true)}>{t('3d.wrong')}</button>
+              <button className={`chip ${wrong ? 'soft' : 'lime'}`} onClick={() => showMistake(mistake, false)}>{t('3d.correct')}</button>
+              <button className="chip soft" onClick={() => showMistake(null)}>{t('3d.whole')}</button>
             </div>
           )}
         </div>

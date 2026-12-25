@@ -6,7 +6,7 @@ import { ramadanEvents, workDayEvents } from '../plan/calendar';
 import type { Settings } from '../plan/types';
 import { dayContext } from './context';
 import { addDays, diffDays, riyadhHour, todayRiyadh, weekday } from './dates';
-import { bmi, dayTotals, isCheckDay, targetWeightAt, twoWeekCheck, type WeighIn } from './checks';
+import { bmi, dayTotals, isCheckDay, planLine, targetWeightAt, twoWeekCheck, type WeighIn } from './checks';
 import { e1rm, weightAdvice } from './strength';
 import { buildIcs } from './ics';
 
@@ -28,20 +28,17 @@ describe('dates', () => {
 
 describe('dayContext phases', () => {
   const cases: [string, string, number | null][] = [
-    ['2026-11-07', 'before', null],
-    ['2026-11-08', 'foundation', 1],
-    ['2026-12-05', 'foundation', 4],
-    ['2026-12-06', 'build', 5],
-    ['2027-01-03', 'recovery', 9],
-    ['2027-01-10', 'push', 10],
-    ['2027-02-06', 'push', 13],
-    ['2027-02-07', 'transition', null],
+    ['2026-12-26', 'before', null],
+    ['2026-12-27', 'foundation', 1],
+    ['2027-01-23', 'foundation', 4],
+    ['2027-01-24', 'build', 5],
+    ['2027-02-07', 'build', 7],
     ['2027-02-08', 'ramadan', null],
     ['2027-03-09', 'ramadan', null],
     ['2027-03-10', 'eid', null],
     ['2027-03-12', 'eid', null],
-    ['2027-03-13', 'continue', null],
-    ['2027-06-01', 'continue', null],
+    ['2027-03-13', 'continue', 11],
+    ['2027-06-01', 'continue', 23],
   ];
   for (const [date, phase, week] of cases) {
     it(`${date} is ${phase}`, () => {
@@ -52,7 +49,9 @@ describe('dayContext phases', () => {
   }
 
   it('never labels a week 0 before the start', () => {
-    expect(dayContext('2026-11-01', s).label).toBe('Starts Sunday 8 Nov');
+    expect(dayContext('2026-12-20', s).label).toBe('Starts Sun 27 Dec');
+    expect(dayContext('2026-12-27', s).label).toBe('Week 1 - Foundation');
+    expect(dayContext('2027-03-20', s).label).toBe('Week 12 - Push to goal');
   });
 
   it('counts Ramadan days', () => {
@@ -60,34 +59,36 @@ describe('dayContext phases', () => {
     expect(dayContext('2027-02-12', s).label).toBe('Ramadan - day 5');
   });
 
-  it('follows the weekly schedule', () => {
-    expect(dayContext('2026-11-08', s).sessionId).toBe('upperA'); // Sunday
-    expect(dayContext('2026-11-12', s).sessionId).toBe('circuit'); // Thursday
-    expect(dayContext('2026-11-13', s).sessionId).toBe('rest'); // Friday
-    expect(dayContext('2026-11-14', s).sessionId).toBe('fullBody'); // Saturday: weights, Friday is the only rest day
+  it('follows the weekly schedule with Friday as the only rest day', () => {
+    expect(dayContext('2026-12-27', s).sessionId).toBe('upperA'); // Sunday
+    expect(dayContext('2026-12-31', s).sessionId).toBe('circuit'); // Thursday
+    expect(dayContext('2027-01-01', s).sessionId).toBe('rest'); // Friday
+    expect(dayContext('2027-01-02', s).sessionId).toBe('fullBody'); // Saturday
     expect(dayContext('2027-02-11', s).sessionId).toBe('rest'); // Ramadan Thursday
     expect(dayContext('2027-02-13', s).sessionId).toBe('ramadanWalk'); // Ramadan Saturday
-    expect(dayContext('2027-02-07', s).sessionId).toBe('rest');
+    expect(dayContext('2027-03-11', s).sessionId).toBe('rest'); // Eid
   });
 });
 
 describe('daily targets', () => {
   it('ramps steps 7000, 8000, 9000 then 10000', () => {
-    expect(dayContext('2026-11-08', s).stepsTarget).toBe(7000);
-    expect(dayContext('2026-11-15', s).stepsTarget).toBe(8000);
-    expect(dayContext('2026-11-22', s).stepsTarget).toBe(9000);
-    expect(dayContext('2026-11-29', s).stepsTarget).toBe(10000);
-    expect(dayContext('2026-11-29', { ...s, stepsBonus: 2000 }).stepsTarget).toBe(12000);
+    expect(dayContext('2026-12-27', s).stepsTarget).toBe(7000);
+    expect(dayContext('2027-01-03', s).stepsTarget).toBe(8000);
+    expect(dayContext('2027-01-10', s).stepsTarget).toBe(9000);
+    expect(dayContext('2027-01-17', s).stepsTarget).toBe(10000);
+    expect(dayContext('2027-01-17', { ...s, stepsBonus: 2000 }).stepsTarget).toBe(12000);
   });
-  it('limits Lipo 6 to 8 Nov - 2 Jan and never Ramadan', () => {
-    expect(dayContext('2026-11-07', s).lipoActive).toBe(false);
-    expect(dayContext('2026-11-08', s).lipoActive).toBe(true);
-    expect(dayContext('2027-01-02', s).lipoActive).toBe(true);
-    expect(dayContext('2027-01-03', s).lipoActive).toBe(false);
+  it('limits Lipo 6 to 27 Dec - 7 Feb and never Ramadan', () => {
+    expect(dayContext('2026-12-26', s).lipoActive).toBe(false);
+    expect(dayContext('2026-12-27', s).lipoActive).toBe(true);
+    expect(dayContext('2027-02-07', s).lipoActive).toBe(true);
+    expect(dayContext('2027-02-08', s).lipoActive).toBe(false);
     expect(dayContext('2027-02-10', { ...s, lipoEndDate: '2027-12-31' }).lipoActive).toBe(false);
-    expect(dayContext('2026-11-10', { ...s, lipoEnabled: false }).lipoActive).toBe(false);
+    expect(dayContext('2026-12-28', { ...s, lipoEnabled: false }).lipoActive).toBe(false);
   });
-  it('switches to Ramadan food targets and meal slots', () => {
+  it('uses 1650 kcal and 160 g protein, and Ramadan targets in Ramadan', () => {
+    expect(dayContext('2027-01-05', s).kcalTarget).toBe(1650);
+    expect(dayContext('2027-01-05', s).proteinTarget).toBe(160);
     const c = dayContext('2027-02-20', s);
     expect(c.kcalTarget).toBe(1950);
     expect(c.proteinTarget).toBe(150);
@@ -95,13 +96,13 @@ describe('daily targets', () => {
     expect(c.waterTargetMl).toBe(2500);
   });
   it('never goes below the 1600 kcal floor', () => {
-    expect(dayContext('2026-11-10', { ...s, kcalTarget: 1400 }).kcalTarget).toBe(1600);
+    expect(dayContext('2027-01-05', { ...s, kcalTarget: 1400 }).kcalTarget).toBe(1600);
   });
   it('moves bedtime earlier over the first two weeks', () => {
-    expect(dayContext('2026-11-08', s).bed).toBe('23:15');
-    expect(dayContext('2026-11-15', s).bed).toBe('22:45');
-    expect(dayContext('2026-11-22', s).bed).toBe('22:30');
-    expect(dayContext('2026-11-22', s).wake).toBe('06:00');
+    expect(dayContext('2026-12-27', s).bed).toBe('23:15');
+    expect(dayContext('2027-01-03', s).bed).toBe('22:45');
+    expect(dayContext('2027-01-10', s).bed).toBe('22:30');
+    expect(dayContext('2027-01-10', s).wake).toBe('06:00');
   });
 });
 
@@ -119,6 +120,13 @@ describe('prescription', () => {
     expect(prescription(bench, 'ramadan')).toEqual({ sets: 3, low: 8, high: 10 });
     expect(sessionItems(SESSIONS.upperA, 'ramadan')).toHaveLength(4);
     expect(sessionItems(SESSIONS.upperA, 'build')).toHaveLength(7);
+  });
+  it('makes the incline walk 15 minutes in Foundation and 20 minutes after', () => {
+    const walk = SESSIONS.upperA.items[6];
+    expect(prescription(walk, 'foundation')).toEqual({ sets: 1, low: 15, high: 15 });
+    expect(prescription(walk, 'build')).toEqual({ sets: 1, low: 20, high: 20 });
+    expect(prescription(walk, 'continue')).toEqual({ sets: 1, low: 20, high: 20 });
+    expect(prescription(walk, 'ramadan').low).toBe(15);
     expect(sessionItems(SESSIONS.fullBody, 'foundation')).toHaveLength(7);
   });
 });
@@ -130,53 +138,55 @@ describe('totals and two-week check', () => {
   });
 
   const weigh = (pairs: [string, number][]): WeighIn[] => pairs.map(([date, kg]) => ({ date, kg }));
-  // Week 4 Friday is 4 Dec; two weeks earlier is 20 Nov
-  it('runs only on the Fridays of weeks 4, 6, 8, 10 and 12', () => {
-    expect(isCheckDay('2026-12-04', s)).toBe(true);
-    expect(isCheckDay('2026-11-27', s)).toBe(false);
-    expect(isCheckDay('2026-12-18', s)).toBe(true);
-    expect(isCheckDay('2027-01-29', s)).toBe(true);
-    expect(isCheckDay('2027-02-05', s)).toBe(false);
+  // Week 4 Friday is 22 Jan; two weeks earlier is 8 Jan
+  it('runs on the Fridays of weeks 4 and 6, then every other Friday after Eid', () => {
+    expect(isCheckDay('2027-01-22', s)).toBe(true);
+    expect(isCheckDay('2027-01-15', s)).toBe(false);
+    expect(isCheckDay('2027-02-05', s)).toBe(true);
     expect(isCheckDay('2027-02-19', s)).toBe(false);
+    expect(isCheckDay('2027-03-19', s)).toBe(true);
+    expect(isCheckDay('2027-03-26', s)).toBe(false);
+    expect(isCheckDay('2027-04-02', s)).toBe(true);
   });
-  it('suggests -150 kcal when losing under 0.8 kg a week', () => {
-    const r = twoWeekCheck(weigh([['2026-11-20', 92], ['2026-12-04', 91]]), '2026-12-04', s)!;
+  it('suggests -150 kcal when losing under 0.8 kg a week, but not below 1600', () => {
+    const r = twoWeekCheck(weigh([['2027-01-08', 93], ['2027-01-22', 92]]), '2027-01-22', { ...s, kcalTarget: 1800 })!;
     expect(r.rate).toBe(0.5);
     expect(r.suggestion).toBe('lower');
     expect(r.toKcal).toBe(1650);
-  });
-  it('adds 2000 steps instead when calories are near the floor', () => {
-    const r = twoWeekCheck(weigh([['2026-11-20', 92], ['2026-12-04', 91]]), '2026-12-04', { ...s, kcalTarget: 1650 })!;
-    expect(r.suggestion).toBe('steps');
-    expect(r.stepsDelta).toBe(2000);
-    expect(r.toKcal).toBe(1650);
+    const floor = twoWeekCheck(weigh([['2027-01-08', 93], ['2027-01-22', 92]]), '2027-01-22', s)!;
+    expect(floor.suggestion).toBe('steps');
+    expect(floor.stepsDelta).toBe(2000);
+    expect(floor.toKcal).toBe(1650);
   });
   it('suggests +150 kcal when losing over 1.5 kg a week', () => {
-    const r = twoWeekCheck(weigh([['2026-11-20', 93.6], ['2026-12-04', 90]]), '2026-12-04', s)!;
+    const r = twoWeekCheck(weigh([['2027-01-08', 93.6], ['2027-01-22', 90]]), '2027-01-22', s)!;
     expect(r.rate).toBe(1.8);
     expect(r.suggestion).toBe('raise');
-    expect(r.toKcal).toBe(1950);
+    expect(r.toKcal).toBe(1800);
   });
   it('keeps the target when on pace', () => {
-    expect(twoWeekCheck(weigh([['2026-11-20', 92], ['2026-12-04', 90]]), '2026-12-04', s)!.suggestion).toBe('keep');
+    expect(twoWeekCheck(weigh([['2027-01-08', 93], ['2027-01-22', 91]]), '2027-01-22', s)!.suggestion).toBe('keep');
   });
   it('returns null when a weigh-in is missing', () => {
-    expect(twoWeekCheck(weigh([['2026-12-04', 90]]), '2026-12-04', s)).toBeNull();
-    expect(twoWeekCheck(weigh([['2026-11-20', 92]]), '2026-12-04', s)).toBeNull();
-    expect(twoWeekCheck([], '2026-12-04', s)).toBeNull();
+    expect(twoWeekCheck(weigh([['2027-01-22', 90]]), '2027-01-22', s)).toBeNull();
+    expect(twoWeekCheck(weigh([['2027-01-08', 92]]), '2027-01-22', s)).toBeNull();
+    expect(twoWeekCheck([], '2027-01-22', s)).toBeNull();
   });
   it('accepts a weigh-in one day late', () => {
-    expect(twoWeekCheck(weigh([['2026-11-20', 92], ['2026-12-05', 90]]), '2026-12-04', s)).not.toBeNull();
+    expect(twoWeekCheck(weigh([['2027-01-08', 93], ['2027-01-23', 91]]), '2027-01-22', s)).not.toBeNull();
   });
-  it('draws the target line 96 -> 83 -> 81.5 -> 78', () => {
-    expect(targetWeightAt('2026-11-08', s)).toBe(96);
-    expect(targetWeightAt('2027-02-06', s)).toBe(83);
-    expect(targetWeightAt('2027-03-09', s)).toBe(81.5);
-    expect(targetWeightAt('2027-05-01', s)).toBe(78);
+  it('draws the plan line from 96 kg to the 80 kg goal in late April', () => {
+    const line = planLine(s);
+    expect(line[0]).toEqual({ date: '2026-12-27', kg: 96 });
+    expect(line[1]).toEqual({ date: '2027-02-07', kg: 88.2 });
+    expect(line[2]).toEqual({ date: '2027-03-09', kg: 86.1 });
+    expect(line[3]).toEqual({ date: '2027-04-21', kg: 80 });
+    expect(targetWeightAt('2026-12-27', s)).toBe(96);
+    expect(targetWeightAt('2027-06-01', s)).toBe(80);
   });
   it('computes BMI', () => {
     expect(bmi(96, 165)).toBe(35.3);
-    expect(bmi(78, 165)).toBe(28.7);
+    expect(bmi(80, 165)).toBe(29.4);
   });
 });
 
@@ -226,18 +236,18 @@ describe('strength', () => {
 });
 
 describe('calendar files', () => {
-  it('builds the work-day calendar', () => {
+  it('builds the work-day calendar before Ramadan and after Eid', () => {
     const ics = buildIcs('Hashan Fit', workDayEvents());
     expect(ics.startsWith('BEGIN:VCALENDAR\r\n')).toBe(true);
-    expect(ics.match(/BEGIN:VEVENT/g)).toHaveLength(15);
-    expect(ics).toContain('DTSTART;TZID=Asia/Riyadh:20261108T190000');
-    expect(ics).toContain('RRULE:FREQ=WEEKLY;BYDAY=SU,MO,TU,WE,TH,SA;UNTIL=20270206T205959Z');
-    expect(ics).toContain('DTSTART;TZID=Asia/Riyadh:20261108T090000');
-    expect(ics).toContain('RRULE:FREQ=DAILY;UNTIL=20270102T205959Z');
-    expect(ics).toContain('DTSTART;TZID=Asia/Riyadh:20261113T080000'); // first Friday weigh-in
-    expect(ics).not.toContain('Easy cardio');
-    expect(ics).toContain('DTSTART;TZID=Asia/Riyadh:20261108T231500'); // week 1 sleep
-    expect(ics).toContain('DTSTART;TZID=Asia/Riyadh:20261122T223000'); // week 3 sleep
+    expect(ics).toContain('DTSTART;TZID=Asia/Riyadh:20261227T190000');
+    expect(ics).toContain('RRULE:FREQ=WEEKLY;BYDAY=SU,MO,TU,WE,TH,SA;UNTIL=20270207T205959Z');
+    expect(ics).toContain('DTSTART;TZID=Asia/Riyadh:20261227T090000'); // Lipo
+    expect(ics).toContain('RRULE:FREQ=DAILY;UNTIL=20270207T205959Z');
+    expect(ics).toContain('DTSTART;TZID=Asia/Riyadh:20270101T080000'); // first Friday weigh-in
+    expect(ics).toContain('DTSTART;TZID=Asia/Riyadh:20261227T231500'); // week 1 sleep
+    expect(ics).toContain('DTSTART;TZID=Asia/Riyadh:20270110T223000'); // week 3 sleep
+    expect(ics).toContain('DTSTART;TZID=Asia/Riyadh:20270313T190000'); // gym again after Eid (Saturday)
+    expect(ics).not.toContain('UNTIL=20270308'); // nothing runs into Ramadan
     for (const line of ics.split('\r\n')) expect(line.length).toBeLessThanOrEqual(75);
   });
   it('builds the Ramadan calendar', () => {

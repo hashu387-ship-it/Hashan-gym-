@@ -1,11 +1,20 @@
 import type { SetLog } from '../logic/strength';
-import { DEFAULT_SETTINGS } from '../plan/defaults';
+import { DEFAULT_SETTINGS, PLAN_FIELDS, PLAN_VERSION } from '../plan/defaults';
 import type { SessionId, Settings } from '../plan/types';
 import { db as defaultDb, type DayLog, type FitDB, type SleepLog, type WorkoutLog } from './db';
 
 export async function getSettings(db: FitDB = defaultDb): Promise<Settings> {
   const s = await db.settings.get('main');
-  if (s) return { ...DEFAULT_SETTINGS, ...s };
+  if (s) {
+    const merged = { ...DEFAULT_SETTINGS, ...s };
+    // Settings written for the first plan (start 8 Nov, 1,800 kcal) move to the current plan.
+    if ((s.planVersion ?? 1) < PLAN_VERSION) {
+      const next = { ...merged, ...PLAN_FIELDS };
+      await db.settings.put(next);
+      return next;
+    }
+    return merged;
+  }
   await db.settings.put(DEFAULT_SETTINGS);
   return DEFAULT_SETTINGS;
 }

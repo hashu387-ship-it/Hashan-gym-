@@ -2,9 +2,9 @@
 
 Hello Hashan. This is your whole plan in one place.
 
-It starts on **Sunday 8 November 2026**. All times are Riyadh time.
+It starts on **Sunday 27 December 2026**. All times are Riyadh time.
 
-The idea is simple. Eat a little less. Eat more protein. Lift weights five days a week. Walk more. Sleep a little earlier. Do small things every day, and the results will come.
+The idea is simple. Eat a little less. Eat more protein. Lift weights six days a week. Walk more. Sleep a little earlier. Do small things every day, and the results will come.
 
 The Hashan Fit app follows this plan for you. You can also read it in the app, in the **Plan** tab.
 
@@ -21,37 +21,49 @@ The Hashan Fit app follows this plan for you. You can also read it in the app, i
 | Weight | 96 kg |
 | BMI | 35.3 |
 | Health | No known conditions or injuries |
-| Start date | Sunday 8 November 2026 |
+| Start date | Sunday 27 December 2026 |
 
 ### How much energy your body uses
 
 - At full rest, your body burns about **1,840 kcal a day**. This is your resting burn (BMR).
-- With your desk job, 5 gym sessions a week and 10,000 steps a day, you burn about **2,800 kcal a day**.
-- This number goes down slowly as your weight goes down.
+- On a gym day, with your desk job, your gym session and 10,000 steps, you burn about **2,850 kcal**.
+- On Friday, your rest day, you burn less: about **2,450 kcal**.
+- These numbers go down slowly as your weight goes down.
 
-You will eat 1,800 kcal a day. Your body burns more than that. It takes the difference from your stored fat. That is how you lose weight.
+You will eat **1,650 kcal** a day. Your body burns more than that. The gap is about **1,200 kcal a day**. Your body takes the difference from your stored fat. That is about **1.1 kg of fat a week**.
+
+### Your daily burn goal on the Fitbit
+
+Your Fitbit Air shows the total calories you burn in a day. This is the whole day, not only the gym. Aim for at least:
+
+| Day | Burn goal (total calories on your Fitbit) |
+|---|---|
+| Gym days (Saturday to Thursday) | at least 2,850 kcal |
+| Friday (rest day) | at least 2,450 kcal |
+
+- If you are under your goal in the evening, a short walk helps.
+- In weeks 1 to 3 your step goal is lower, so you may be a little under. That is fine.
 
 ### Your goal
 
-- **82 to 83 kg** after 3 months.
-- **78 kg** later, around mid-April 2027.
+- **80 kg.** That is 16 kg less than today.
+- You should reach it around **21 April 2027**.
 
 ### Your expected weight at each checkpoint
 
 | Checkpoint | Date | Expected weight |
 |---|---|---|
-| Start | 8 Nov 2026 | 96 kg |
-| Week 4 | 4 Dec | about 91 kg |
-| Week 8 | 1 Jan | about 87 kg |
-| Week 13 | 5 Feb | about 83 kg |
-| End of Ramadan | about 9 Mar | about 81.5 kg |
-| 78 kg reached | around mid-April 2027 | 78 kg |
+| Start | 27 Dec 2026 | 96 kg |
+| Week 4 | 22 Jan 2027 | about 91 kg |
+| Before Ramadan (week 6) | 6 Feb 2027 | about 88 kg |
+| End of Ramadan | about 9 Mar 2027 | about 86 kg |
+| 80 kg reached | around 21 April 2027 | 80 kg |
 
 These numbers are a guide, not a promise. Your weight will go up and down a little. That is normal. Watch the trend over several weeks, not one day.
 
-### Why the pace is 1 to 1.2 kg a week
+### Why the pace is about 1.1 kg a week
 
-You chose the middle ground.
+You chose this pace: 1,650 kcal a day.
 
 - It is fast enough. You will see real change every month.
 - It is not too fast. You can still train well and keep your strength.
@@ -66,22 +78,24 @@ BMI compares your weight with your height. It goes down as you lose weight.
 | Weight | BMI |
 |---|---|
 | 96 kg (today) | 35.3 |
-| 83 kg | 30.5 |
-| 78 kg | 28.7 |
+| 88 kg | 32.3 |
+| 80 kg (goal) | 29.4 |
 
 ---
 
 ## 2. Daily targets
 
-From **8 November 2026 to 6 February 2027**, aim for these every day.
+From **27 December 2026 to 7 February 2027**, aim for these every day. After Eid, the same targets come back.
 
 | Target | Amount |
 |---|---|
-| Calories | 1,800 kcal |
+| Calories | 1,650 kcal |
 | Protein | 160 g |
-| Fat | about 60 g |
-| Carbs | about 155 g |
+| Fat | about 50 g |
+| Carbs | about 140 g |
 | Water | 3 to 3.5 L |
+| Burn on gym days (Fitbit total) | at least 2,850 kcal |
+| Burn on Friday (Fitbit total) | at least 2,450 kcal |
 
 **The calorie floor.** Your calorie target never goes below 1,600 kcal. Not even if weight loss is slow.
 
@@ -107,7 +121,7 @@ Weigh yourself once a week, on **Friday morning**. Your schedule puts it at 8:00
 1. Go to the toilet first.
 2. Weigh before you eat or drink anything.
 3. Use the same scale every time.
-4. If you want, measure your waist at the navel (belly button) on the same day. This is optional.
+4. On the same day, measure your waist at the navel (belly button), your chest and your arm. Then take your check-in photos. See section 8.
 5. Type the numbers into the Friday weigh-in card in the app.
 
 Your weight changes from day to day because of water and food. One weigh-in a week, done the same way each time, gives you a clear picture.
@@ -116,7 +130,7 @@ Your weight changes from day to day because of water and food. One weigh-in a we
 
 Every two weeks, the app checks your speed. It asks one question: "Am I losing at the right pace?"
 
-- **When:** at the Friday weigh-in of weeks 4, 6, 8, 10 and 12.
+- **When:** at the Friday weigh-in of weeks 4 and 6, before Ramadan (22 January and 5 February). After Eid, every second Friday.
 - **Why it skips weeks 1 to 3:** in the first weeks you lose a lot of water. This makes the numbers look better than they really are. So the app waits.
 - **How it works:** the app compares today's weight with your weight from two weeks ago. From that, it works out how much you lost per week.
 
@@ -151,14 +165,16 @@ The beef curry is the least sure number. Home recipes are all different. The num
 
 ### A sample day
 
-Here is one example of a full day. It gives about 1,800 kcal and 155 to 160 g of protein.
+Here is one example of a full day. It gives about 1,570 to 1,650 kcal and about 150 to 160 g of protein.
 
 | Time | Meal | Example | kcal | Protein |
 |---|---|---|---|---|
 | 7:50 AM | Breakfast | Your default breakfast | about 650 | about 37.5 g |
-| 1:00 PM | Lunch (delivery) | Chicken tikka (dry), half cup dal, salad, 1 chapati | about 520 | about 50 g |
-| 4:30 PM | Snack | Greek yogurt or a whey shake, plus 1 fruit | about 200 | about 25 g |
-| 8:45 PM | Dinner after the gym | Grilled fish 200 g, salad, 1 chapati | about 410 | about 47 g |
+| 1:00 PM | Lunch (delivery) | Chicken tikka (dry), salad, 1 chapati | about 430 | about 45 g |
+| 4:30 PM | Snack | A whey shake with water, or Greek yogurt | about 130 | about 24 g |
+| 8:45 PM | Dinner after the gym | Grilled fish 200 g, salad, raita | about 360 | about 46 g |
+
+If you are hungry, add a green salad or a cup of laban before you add rice.
 
 For the afternoon snack, Greek yogurt, laban or a whey shake are all good.
 
@@ -225,7 +241,7 @@ These numbers are estimates for typical restaurant portions. You can change any 
 - **Add a green salad** to every meal. Dal or raita are good sides too.
 - **Skip kottu and samosa.**
 - **No sweet drinks or falooda.** Drink water.
-- **Copy the sample lunch:** chicken tikka (dry), half cup dal, salad and 1 chapati.
+- **Copy the sample lunch:** chicken tikka (dry), salad and 1 chapati.
 - **Log what you eat in the app.** Each item shows its calories and protein, so you always know where you are.
 
 ---
@@ -236,15 +252,23 @@ These numbers are estimates for typical restaurant portions. You can change any 
 
 | Day | Session | Time |
 |---|---|---|
-| Sunday | Upper A (chest, shoulders, triceps), then incline walk | 7:00 PM, about 75 minutes |
-| Monday | Lower A (squat focus), then incline walk | 7:00 PM, about 75 minutes |
-| Tuesday | Upper B (back, biceps), then incline walk | 7:00 PM, about 75 minutes |
-| Wednesday | Lower B (hip hinge), then incline walk | 7:00 PM, about 75 minutes |
-| Thursday | Full-body circuit, then incline walk | 7:00 PM, about 75 minutes |
+| Sunday | Upper A (chest, shoulders, triceps), then incline walk | 7:00 PM, about 75 to 80 minutes |
+| Monday | Lower A (squat focus), then incline walk | 7:00 PM, about 75 to 80 minutes |
+| Tuesday | Upper B (back, biceps), then incline walk | 7:00 PM, about 75 to 80 minutes |
+| Wednesday | Lower B (hip hinge), then incline walk | 7:00 PM, about 75 to 80 minutes |
+| Thursday | Full-body circuit, then incline walk | 7:00 PM, about 75 to 80 minutes |
 | Friday | Rest. Steps only | - |
-| Saturday | Full body (squat, press, row), then incline walk | 7:00 PM, about 75 minutes |
+| Saturday | Full body (squat, press, row), then incline walk | 7:00 PM, about 75 to 80 minutes |
 
-**Saturday to Thursday.** Six weight sessions. About 60 minutes of weights each time. Then a 15-minute incline treadmill walk: incline 8 to 12 percent, speed 5 to 5.5 km/h.
+**Saturday to Thursday.** Six weight sessions. About 60 minutes of weights each time. Then your cardio: an incline treadmill walk.
+
+| Weeks | Incline walk |
+|---|---|
+| Weeks 1 to 4 | 15 minutes |
+| Week 5 onward | 20 minutes |
+
+- Incline 8 to 12 percent, speed 5 to 5.5 km/h.
+- Keep your heart rate at about **113 to 132 bpm**. Your Fitbit shows it. At this pace you can still talk, but not sing.
 
 **Friday.** Your only rest day. Just get your steps.
 
@@ -258,12 +282,12 @@ In the app, every exercise has a **How to** button. It opens a moving **3D model
 
 - **Main lifts** are in bold and marked "(main)". They are the most important exercise of the day.
 - "3 x 8-10" means 3 sets of 8 to 10 reps.
-- There are two columns. Use the first in weeks 1 to 4. Use the second in weeks 5 to 8 and weeks 10 to 13.
-- Week 9 is a recovery week. See "Phases" below.
+- There are two columns. Use the first in weeks 1 to 4. Use the second from week 5 onward.
+- Ramadan has its own lighter program. See section 6.
 
 ### Sunday: Upper A (chest, shoulders, triceps)
 
-| Exercise | Weeks 1-4 | Weeks 5-8 and 10-13 |
+| Exercise | Weeks 1-4 | Week 5 onward |
 |---|---|---|
 | **Barbell bench press** (main) | 3 x 8-10 | 4 x 6-8 |
 | Seated cable row | 3 x 10-12 | 3 x 10-12 |
@@ -274,7 +298,7 @@ In the app, every exercise has a **How to** button. It opens a moving **3D model
 
 ### Monday: Lower A (squat focus)
 
-| Exercise | Weeks 1-4 | Weeks 5-8 and 10-13 |
+| Exercise | Weeks 1-4 | Week 5 onward |
 |---|---|---|
 | **Back squat** (main) | 3 x 8-10 | 4 x 6-8 |
 | Dumbbell Romanian deadlift | 3 x 10-12 | 3 x 10-12 |
@@ -285,7 +309,7 @@ In the app, every exercise has a **How to** button. It opens a moving **3D model
 
 ### Tuesday: Upper B (back, biceps)
 
-| Exercise | Weeks 1-4 | Weeks 5-8 and 10-13 |
+| Exercise | Weeks 1-4 | Week 5 onward |
 |---|---|---|
 | **Lat pulldown** (main) | 3 x 8-10 | 4 x 6-8 |
 | Chest-supported row | 3 x 8-10 | 3 x 8-10 |
@@ -296,7 +320,7 @@ In the app, every exercise has a **How to** button. It opens a moving **3D model
 
 ### Wednesday: Lower B (hip hinge)
 
-| Exercise | Weeks 1-4 | Weeks 5-8 and 10-13 |
+| Exercise | Weeks 1-4 | Week 5 onward |
 |---|---|---|
 | **Trap bar deadlift** (main) | 3 x 6-8 | 4 x 5-6 |
 | Bulgarian split squat | 3 x 10 each leg | 3 x 10 each leg |
@@ -337,7 +361,7 @@ These are different exercises from the other days, so those muscles can recover.
 | Walking lunge | 2 x 10 each leg |
 | Plank | 3 x 30-45 seconds |
 
-Then the 15-minute incline walk.
+Then the incline walk: 15 minutes in weeks 1 to 4, 20 minutes from week 5.
 
 ### When a machine is busy
 
@@ -362,14 +386,12 @@ The plan has phases. Each phase has its own rule.
 
 | Weeks | Dates | Phase | Rule |
 |---|---|---|---|
-| 1-4 | 8 Nov - 5 Dec | Foundation | 3 sets. Stop each set about 3 reps before failure. Learn good form |
-| 5-8 | 6 Dec - 2 Jan | Build | Main lifts 4 sets. Stop about 2 reps before failure |
-| 9 | 3 Jan - 9 Jan | Recovery | 2 sets per exercise. Weights about 10 percent lighter |
-| 10-13 | 10 Jan - 6 Feb | Push | Main lifts 4 sets at the lower rep range. Stop 1-2 reps before failure |
-| - | 7 Feb | Transition | Rest day |
-| Ramadan | 8 Feb - about 9 Mar | Ramadan block | See section 6 |
+| 1-4 | 27 Dec - 23 Jan | Foundation | 3 sets. Stop each set about 3 reps before failure. Learn good form |
+| 5-6 | 24 Jan - 6 Feb | Build | Main lifts 4 sets. Stop about 2 reps before failure |
+| - | Sunday 7 Feb | Build | A normal training day (Upper A) |
+| Ramadan | 8 Feb - about 9 Mar | Ramadan block | The lighter period. 4 shorter sessions a week. See section 6 |
 | - | Eid, about 3 days | Rest | Light walking |
-| After Eid | until 78 kg | Continue | Push-phase program, 1,800 kcal start, two-week check back on |
+| After Eid | until 80 kg | Push | Main lifts 4 sets at the lower rep range. Stop 1-2 reps before failure. 1,650 kcal, two-week check back on |
 
 **What "reps before failure" means.** "Failure" is the rep you cannot finish with good form. "Stop about 3 reps before failure" means: stop the set when you feel you could still do about 3 more good reps.
 
@@ -427,7 +449,7 @@ The app shows the weight to use on every exercise. These are the starting weight
 
 - When **every set** reaches the **top of the rep range** with good form, the app adds one step next time (the "Then add" column above).
 - If you miss the top, stay at the same weight until you reach it.
-- In the recovery week (week 9) and in Ramadan, the app tells you to go about 10 percent lighter.
+- In Ramadan, the app tells you to go about 10 percent lighter.
 
 For example, the app may say: "Use 42.5 kg. Last time 3x10 at 40 kg. You hit every rep, so add 2.5 kg.".
 
@@ -460,7 +482,7 @@ You set your own prayer times. Isha is around 6:40 PM, before the 7 PM gym.
 |---|---|
 | 6:00 AM | Wake up, a glass of water, daylight |
 | 7:50 AM | Breakfast |
-| 9:00 AM | Lipo 6, 1 capsule (8 Nov to 2 Jan only) |
+| 9:00 AM | Lipo 6, 1 capsule (27 Dec to 7 Feb only) |
 | 1:00 PM | Lunch, then a 10-minute walk |
 | 4:30 PM | Snack |
 | 7:00 PM | Gym (Saturday to Thursday). Friday is rest |
@@ -479,9 +501,9 @@ You can add this schedule to your iPhone Calendar. In the app, go to **Plan**, t
 
 Ramadan 1448 is expected from Monday 8 February to Tuesday 9 March 2027. The real dates depend on the moon sighting. If they change, you can move them in the app: **Plan**, then **Settings**, then **Ramadan**.
 
-The day before, 7 February, is a rest day.
+The day before, Sunday 7 February, is still a normal training day.
 
-During Ramadan you eat a little more and train a little less. The goal is to keep your muscle and your habits. Weight loss is slower, and that is fine.
+During Ramadan you eat a little more and train a little less. The goal is to keep your muscle and your habits. Weight loss is slower, and that is fine. Ramadan is also your lighter, easier period. There is no other recovery week in this plan.
 
 ### Food
 
@@ -538,7 +560,7 @@ Do not take Lipo 6 during Ramadan.
 ### After Ramadan
 
 - **Eid:** about 3 days of rest. Light walking only.
-- **After Eid:** go back to the Push-phase program. Start again at 1,800 kcal. The two-week check comes back on. Continue until you reach 78 kg.
+- **After Eid:** start the Push phase (see section 4). Go back to 1,650 kcal and your normal daily targets. The two-week check comes back on, every second Friday. Continue until you reach 80 kg, around 21 April 2027.
 
 ---
 
@@ -566,11 +588,11 @@ So the capsule is not magic. Your food, training, steps and sleep do most of the
 
 ### Your rule: 1 capsule a day
 
-Today you take 2 capsules a day. From 8 November, you take only 1.
+Today you take 2 capsules a day. From 27 December, you take only 1.
 
 - Take **1 capsule around 9:00 AM**, between meals.
 - **Never after 10:00 AM.** No afternoon capsule.
-- Take it for **8 weeks only**, from **8 November to 2 January**. Then stop.
+- Take it for **6 weeks only**, from **27 December to 7 February**. Then stop.
 - **None during Ramadan.**
 
 The app helps with this. Before 10 AM it shows "Take 1 capsule (before 10 AM)". After 10 AM, if you have not taken it, it shows "Skip today".
@@ -613,7 +635,57 @@ If you are not sure about the result, ask a pharmacist or a doctor before you ta
 
 ---
 
-## 8. A note before you start
+## 8. Using the app
+
+The Hashan Fit app has tools to keep you going every day. Here is what each one does.
+
+### Energy balance (Home)
+
+- The card shows the calories you ate (from what you log) and the calories you burned. Burned comes from your Fitbit once it syncs. Before that, the app estimates it from your steps and your workout, and says "estimated".
+- The ring fills up towards today's burn goal: 2,850 kcal on gym days and 2,450 kcal on Friday.
+- Under the numbers you see today's gap (burned minus eaten). On a gym day, aim for a gap of about 1,200 kcal. The card also says how much that gap would take off in a week.
+
+### Goal date (Home and Stats)
+
+- The app uses your Friday weigh-ins to predict the date you reach 80 kg. Until you have two weigh-ins at least 10 days apart, it shows the planned date (about 21 April 2027).
+- On Stats it also says how many days ahead of or behind the plan you are.
+- The more weeks you log, the better the guess. Keep going and watch the date come closer.
+
+### Streaks and badges
+
+- A streak grows each day you hit a target: protein (at least 90 percent of 160 g), steps, workouts and logging your food. Friday rest days do not break the workout streak.
+- You get a badge for every 2 kg you lose: at 94, 92, 90, 88, 86, 84, 82 and 80 kg. There are also badges for workouts, personal bests, streaks and a 90+ day. All badges are on the Stats tab.
+
+### Daily coach
+
+- **Morning:** a card with today's plan and one thing to focus on.
+- **Evening (after 6 PM):** a score out of 100 for your day, and one tip. Calories 25 points, protein 25, steps 20, workout 20 (rest days get these for free) and water 10.
+
+### Hungry? and Week in review
+
+- In the food card on Home, tap **Hungry? Quick help** for low-calorie snacks and tricks that stop cravings.
+- On Friday and Saturday, a **Week in review** card on Home sums up your week.
+
+### Body check-ins
+
+- Every week, take a front photo and a side photo. The photos stay only on your phone.
+- A before and after slider lets you compare your photos.
+- Every Friday, measure your waist, chest and arm.
+
+### Voice coach in the gym
+
+- The app reads out each exercise and the rest timer, so you do not need to look at your phone.
+- Tap **Voice coach** at the top of the **Workout** tab. In Tamil it uses a Tamil voice if your phone has one, otherwise English.
+
+### Bigger text and Tamil
+
+- **Bigger text** makes the words and buttons easier to read and tap.
+- **Tamil** switches the language to Tamil. This plan is also in Tamil.
+- Turn these on in **Plan**, then **Settings**.
+
+---
+
+## 9. A note before you start
 
 This plan is general fitness guidance. It is not medical advice.
 

@@ -1,8 +1,7 @@
 import { PHASE_LABEL, RAMADAN_SCHEDULE, WEEK_SCHEDULE } from '../plan/program';
 import type { DayContext, MealSlot, PhaseId, SessionId, Settings } from '../plan/types';
-import { addDays, diffDays, weekday } from './dates';
+import { addDays, diffDays, shortDate, weekday } from './dates';
 
-export const MAIN_WEEKS = 13;
 export const CALORIE_FLOOR = 1600;
 export const RAMADAN_KCAL = 1950;
 export const RAMADAN_PROTEIN = 150;
@@ -18,13 +17,10 @@ function phaseOf(date: string, s: Settings): { phase: PhaseId; week: number | nu
   const sinceStart = diffDays(date, s.startDate);
   if (sinceStart < 0) return { phase: 'before', week: null, ramadanDay: null };
   const week = Math.floor(sinceStart / 7) + 1;
-  if (week <= MAIN_WEEKS && date < s.ramadanStart) {
-    const phase: PhaseId = week <= 4 ? 'foundation' : week <= 8 ? 'build' : week === 9 ? 'recovery' : 'push';
-    return { phase, week, ramadanDay: null };
-  }
-  if (date < s.ramadanStart) return { phase: 'transition', week: null, ramadanDay: null };
+  if (date < s.ramadanStart) return { phase: week <= 4 ? 'foundation' : 'build', week, ramadanDay: null };
   if (date <= addDays(s.ramadanEnd, EID_DAYS)) return { phase: 'eid', week: null, ramadanDay: null };
-  return { phase: 'continue', week: null, ramadanDay: null };
+  // After Eid: push on to the goal weight.
+  return { phase: 'continue', week, ramadanDay: null };
 }
 
 function sessionFor(date: string, phase: PhaseId): SessionId {
@@ -46,9 +42,10 @@ function sleepFor(phase: PhaseId, week: number | null): { bed: string; wake: str
   return { bed: '22:30', wake: '06:00' };
 }
 
-function labelFor(phase: PhaseId, week: number | null, ramadanDay: number | null): string {
+function labelFor(phase: PhaseId, week: number | null, ramadanDay: number | null, s: Settings): string {
   if (phase === 'ramadan') return `Ramadan - day ${ramadanDay}`;
-  if (week !== null) return `Week ${week} of ${MAIN_WEEKS} - ${PHASE_LABEL[phase]}`;
+  if (phase === 'before') return `Starts ${shortDate(s.startDate)}`;
+  if (week !== null) return `Week ${week} - ${PHASE_LABEL[phase]}`;
   return PHASE_LABEL[phase];
 }
 
@@ -71,7 +68,7 @@ export function dayContext(date: string, s: Settings): DayContext {
     bed,
     wake,
     mealSlots: ramadan ? RAMADAN_SLOTS : NORMAL_SLOTS,
-    label: labelFor(phase, week, ramadanDay),
+    label: labelFor(phase, week, ramadanDay, s),
   };
 }
 

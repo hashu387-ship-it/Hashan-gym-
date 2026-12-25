@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react';
+import { useExerciseText } from '../i18n/exercises';
+import { useT } from '../state';
 import { demoFrames } from '../plan/exercises';
 import { Exercise3D, has3D } from './Exercise3D';
 import type { ExerciseInfo } from '../plan/types';
@@ -51,29 +53,31 @@ export function DemoPlayer({ exercise }: { exercise: ExerciseInfo }) {
 }
 
 export function HowTo({ exercise }: { exercise: ExerciseInfo }) {
+  const t = useT();
+  const text = useExerciseText(exercise);
   const [view, setView] = useState<'3d' | 'photos'>(has3D(exercise.id) ? '3d' : 'photos');
   return (
     <div className="stack">
       {has3D(exercise.id) && (
         <div className="chips" role="tablist" aria-label="Demo type">
-          <button role="tab" aria-selected={view === '3d'} className={`chip${view === '3d' ? ' on' : ''}`} onClick={() => setView('3d')}>3D model</button>
-          <button role="tab" aria-selected={view === 'photos'} className={`chip${view === 'photos' ? ' on' : ''}`} onClick={() => setView('photos')}>Photos</button>
+          <button role="tab" aria-selected={view === '3d'} className={`chip${view === '3d' ? ' on' : ''}`} onClick={() => setView('3d')}>{t('howto.3d')}</button>
+          <button role="tab" aria-selected={view === 'photos'} className={`chip${view === 'photos' ? ' on' : ''}`} onClick={() => setView('photos')}>{t('howto.photos')}</button>
         </div>
       )}
       {view === '3d'
-        ? <Exercise3D exerciseId={exercise.id} fallback={<DemoPlayer exercise={exercise} />} />
+        ? <Exercise3D exerciseId={exercise.id} text={text} fallback={<DemoPlayer exercise={exercise} />} />
         : <DemoPlayer exercise={exercise} />}
-      <p className="small muted">Works: {exercise.muscles}</p>
+      <p className="small muted">{t('howto.works')}: {text.muscles}</p>
       <div>
-        <h3>How to do it</h3>
+        <h3>{t('howto.steps')}</h3>
         <ol className="how">
-          {exercise.how.map((s, i) => <li key={i}>{s}</li>)}
+          {text.how.map((s, i) => <li key={i}>{s}</li>)}
         </ol>
       </div>
       <div>
-        <h3>Avoid</h3>
+        <h3>{t('howto.avoid')}</h3>
         <ul className="avoid">
-          {exercise.avoid.map((s, i) => <li key={i}>{s}</li>)}
+          {text.avoid.map((s, i) => <li key={i}>{s}</li>)}
         </ul>
       </div>
       <p className="tiny muted">3D: talktofit-3d-exercises by Mustafa Cihat Aykaş (MIT). Photos: Free Exercise DB (public domain).</p>

@@ -2,6 +2,8 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { useState } from 'react';
 import { AreaSpark, MiniBars, Ring, StepArea, Wave } from '../components/charts';
 import { FoodPicker } from '../components/FoodPicker';
+import { CoachCard, EnergyCard, GoalCard, HungrySheet, StreakRow, WeekReview } from '../components/HubCards';
+import { useHub } from '../hub';
 import {
   IconArrow, IconChevronLeft, IconChevronRight, IconClock, IconFood, IconGlass, IconHeart, IconLevel, IconMinus, IconMoon, IconPill, IconPlus, IconScale, IconSteps,
 } from '../components/icons';
@@ -14,7 +16,7 @@ import { addDays, diffDays, riyadhHour, riyadhTime, shortDate, weekday } from '.
 import { SLOT_LABEL } from '../plan/foods';
 import { PHASE_LABEL, SESSIONS, prescription, sessionItems } from '../plan/program';
 import type { DayContext, MealSlot, Settings } from '../plan/types';
-import { useApp } from '../state';
+import { useApp, useT } from '../state';
 import { SYNC_MESSAGES } from '../sync/client';
 
 const uid = () => (crypto.randomUUID ? crypto.randomUUID() : String(Date.now() + Math.random()));
@@ -30,6 +32,9 @@ export function TodayScreen() {
   const daysLogged = useLiveQuery(() => db.days.count(), []) ?? 0;
   const [picker, setPicker] = useState<MealSlot | null>(null);
   const [editing, setEditing] = useState<'steps' | 'sleep' | null>(null);
+  const [hungry, setHungry] = useState(false);
+  const hub = useHub();
+  const t = useT();
 
   const isToday = date === today;
   const check = adjustment ? null : twoWeekCheck(weighIns, date, settings);
@@ -45,7 +50,7 @@ export function TodayScreen() {
     <div>
       <div className="welcome-head">
         <div>
-          <div className="muted small">Welcome back!</div>
+          <div className="muted small">{t('home.welcome')}</div>
           <h1>Hashan</h1>
         </div>
         <button className="avatar" aria-label="Plan and settings" onClick={() => setTab('plan')}>H</button>
@@ -74,9 +79,13 @@ export function TodayScreen() {
           No backup in the last 7 days. <button className="btn ghost small" onClick={() => setTab('plan')}>Back up now</button>
         </div>
       )}
+      <CoachCard ctx={ctx} day={day} hub={hub} isToday={isToday} />
+      <StreakRow hub={hub} />
       {check && <CheckCard date={date} check={check} settings={settings} />}
 
       <WorkoutCard ctx={ctx} date={date} settings={settings} onOpen={() => setTab('workout')} />
+      <EnergyCard ctx={ctx} day={day} workoutDone={hub.trained.has(date)} latestKg={hub.forecast.latestKg} />
+      <GoalCard hub={hub} compact />
 
       <div className="grid-cards">
         <button className="card mini" style={{ border: 0, textAlign: 'left', color: 'inherit', cursor: 'pointer' }} onClick={() => setEditing('sleep')} aria-label="Sleep, tap to edit">
@@ -103,7 +112,7 @@ export function TodayScreen() {
         </button>
       </div>
 
-      <FoodCard ctx={ctx} day={day} settings={settings} onAdd={setPicker} onChange={change} />
+      <FoodCard ctx={ctx} day={day} settings={settings} onAdd={setPicker} onChange={change} onHungry={() => setHungry(true)} />
 
       <div className="grid-cards">
         <div className="card mini">
@@ -136,7 +145,9 @@ export function TodayScreen() {
       {ctx.lipoActive && <LipoCard day={day} isToday={isToday} onChange={change} />}
       {(weekday(date) === 5 || weighIn) && <WeighInCard date={date} day={day} lipo={ctx.lipoActive} />}
 
+      <WeekReview hub={hub} date={date} />
       <SyncLine />
+      {hungry && <HungrySheet onClose={() => setHungry(false)} />}
 
       {picker && (
         <FoodPicker slot={picker} settings={settings} onClose={() => setPicker(null)}
@@ -189,9 +200,10 @@ function WorkoutCard({ ctx, date, settings, onOpen }: { ctx: DayContext; date: s
   );
 }
 
-function FoodCard({ ctx, day, settings, onAdd, onChange }: {
-  ctx: DayContext; day: DayLog; settings: Settings; onAdd: (s: MealSlot) => void; onChange: (fn: (d: DayLog) => DayLog) => void;
+function FoodCard({ ctx, day, settings, onAdd, onChange, onHungry }: {
+  ctx: DayContext; day: DayLog; settings: Settings; onAdd: (s: MealSlot) => void; onChange: (fn: (d: DayLog) => DayLog) => void; onHungry: () => void;
 }) {
+  const t = useT();
   const totals = dayTotals(day.meals);
   const left = ctx.kcalTarget - totals.kcal;
   return (
@@ -208,6 +220,7 @@ function FoodCard({ ctx, day, settings, onAdd, onChange }: {
         </Ring>
       </div>
       <Bar label="Protein" value={totals.protein} target={ctx.proteinTarget} unit="g" allowOver />
+      <button className="chip soft" style={{ marginTop: 10 }} onClick={onHungry}>{t('hungry.button')}</button>
 
       <div style={{ marginTop: 14 }}>
         {ctx.mealSlots.map((slot) => {
@@ -347,6 +360,8 @@ function WeighInCard({ date, day, lipo }: { date: string; day: DayLog; lipo: boo
   const existing = useLiveQuery(() => db.weighIns.get(date), [date]);
   const [kg, setKg] = useState<number | undefined>();
   const [waist, setWaist] = useState<number | undefined>();
+  const [chest, setChest] = useState<number | undefined>();
+  const [arm, setArm] = useState<number | undefined>();
   const [sys, setSys] = useState<number | undefined>(day.bp?.sys);
   const [dia, setDia] = useState<number | undefined>(day.bp?.dia);
   const [rhr, setRhr] = useState<number | undefined>(day.restingHr?.source === 'manual' ? day.restingHr.value : undefined);
@@ -358,6 +373,8 @@ function WeighInCard({ date, day, lipo }: { date: string; day: DayLog; lipo: boo
       <div className="grid2" style={{ marginTop: 12 }}>
         <label className="field">Weight (kg)<NumInput ariaLabel="Weight in kg" value={kg ?? existing?.kg} onChange={setKg} step="0.1" min={30} /></label>
         <label className="field">Waist (cm, optional)<NumInput ariaLabel="Waist in cm" value={waist ?? existing?.waistCm} onChange={setWaist} step="0.5" min={40} /></label>
+        <label className="field">Chest (cm, optional)<NumInput ariaLabel="Chest in cm" value={chest ?? existing?.chestCm} onChange={setChest} step="0.5" min={50} /></label>
+        <label className="field">Arm (cm, optional)<NumInput ariaLabel="Arm in cm" value={arm ?? existing?.armCm} onChange={setArm} step="0.5" min={20} /></label>
       </div>
       {lipo && (
         <>
@@ -376,7 +393,7 @@ function WeighInCard({ date, day, lipo }: { date: string; day: DayLog; lipo: boo
         onClick={async () => {
           const w = kg ?? existing?.kg;
           if (w === undefined) return;
-          await db.weighIns.put({ date, kg: Math.round(w * 10) / 10, waistCm: waist ?? existing?.waistCm });
+          await db.weighIns.put({ date, kg: Math.round(w * 10) / 10, waistCm: waist ?? existing?.waistCm, chestCm: chest ?? existing?.chestCm, armCm: arm ?? existing?.armCm });
           await updateDay(date, (d) => ({
             ...d,
             bp: sys !== undefined && dia !== undefined ? { sys, dia } : d.bp,

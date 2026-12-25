@@ -6,6 +6,8 @@ export interface WeighIn {
   date: string;
   kg: number;
   waistCm?: number;
+  chestCm?: number;
+  armCm?: number;
 }
 
 export function dayTotals(meals: MealItem[]): { kcal: number; protein: number } {
@@ -31,13 +33,13 @@ export interface CheckResult {
   message: string;
 }
 
-const CHECK_WEEKS = [4, 6, 8, 10, 12];
+const CHECK_WEEKS = [4, 6];
 
-/** True when the two-week check runs on this date (Friday of weeks 4,6,8,10,12, and every other Friday after Eid). */
+/** True when the two-week check runs on this date: Friday of weeks 4 and 6 before Ramadan, then every other Friday after Eid. */
 export function isCheckDay(date: string, s: Settings): boolean {
   if (weekday(date) !== 5) return false;
   const ctx = dayContext(date, s);
-  if (ctx.week !== null) return CHECK_WEEKS.includes(ctx.week);
+  if (ctx.phase === 'foundation' || ctx.phase === 'build') return ctx.week !== null && CHECK_WEEKS.includes(ctx.week);
   if (ctx.phase === 'continue') {
     // first Friday on or after the continue phase starts, then every 14 days
     let first = addDays(s.ramadanEnd, 4);
@@ -84,24 +86,45 @@ export function twoWeekCheck(weighIns: WeighIn[], date: string, s: Settings): Ch
     message: `You lost ${rate} kg a week. That is right on target. Keep going.` };
 }
 
-/** Target weight line for the progress chart (spec B2). */
-export function targetWeightAt(date: string, s: Settings): number {
-  const points: [string, number][] = [
-    [s.startDate, s.startWeightKg],
-    [addDays(s.startDate, 90), 83],
-    [s.ramadanEnd, 81.5],
-    ['2027-04-15', 78],
+export interface PlanPoint {
+  date: string;
+  kg: number;
+}
+
+/**
+ * The planned weight line: about 1 kg of early water loss plus 1.1 kg a week until Ramadan,
+ * 0.5 kg a week in Ramadan, then 1 kg a week to the goal.
+ */
+export function planLine(s: Settings): PlanPoint[] {
+  const round = (v: number) => Math.round(v * 10) / 10;
+  const before = Math.max(0, diffDays(s.ramadanStart, s.startDate));
+  const atRamadan = Math.max(s.goalWeightKg, s.startWeightKg - (before > 7 ? 1 : 0) - (1.1 * before) / 7);
+  const ramadanDays = diffDays(s.ramadanEnd, s.ramadanStart) + 1;
+  const afterRamadan = Math.max(s.goalWeightKg, atRamadan - (0.5 * ramadanDays) / 7);
+  const weeksLeft = (afterRamadan - s.goalWeightKg) / 1.0;
+  const goalDate = addDays(s.ramadanEnd, Math.round(weeksLeft * 7));
+  return [
+    { date: s.startDate, kg: s.startWeightKg },
+    { date: addDays(s.ramadanStart, -1), kg: round(atRamadan) },
+    { date: s.ramadanEnd, kg: round(afterRamadan) },
+    { date: goalDate, kg: s.goalWeightKg },
   ];
-  if (date <= points[0][0]) return points[0][1];
+}
+
+/** Target weight on a date, read off the plan line. */
+export function targetWeightAt(date: string, s: Settings): number {
+  const points = planLine(s);
+  if (date <= points[0].date) return points[0].kg;
   for (let i = 1; i < points.length; i++) {
-    const [d0, w0] = points[i - 1];
-    const [d1, w1] = points[i];
-    if (date <= d1) {
-      const t = diffDays(date, d0) / diffDays(d1, d0);
-      return Math.round((w0 + (w1 - w0) * t) * 10) / 10;
+    const a = points[i - 1];
+    const b = points[i];
+    if (date <= b.date) {
+      const span = diffDays(b.date, a.date);
+      const t = span > 0 ? diffDays(date, a.date) / span : 1;
+      return Math.round((a.kg + (b.kg - a.kg) * t) * 10) / 10;
     }
   }
-  return 78;
+  return s.goalWeightKg;
 }
 
 export function bmi(kg: number, heightCm: number): number {

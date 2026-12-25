@@ -1,6 +1,6 @@
 // Phone-size smoke test against `vite preview` (run `npm run build` first).
 // Uses the pre-installed Playwright: confirm breakfast, add food, open a how-to demo,
-// log a set, record a weigh-in, export a backup.
+// log a set with the voice coach on, see the badge, record a weigh-in, switch to Tamil and bigger text, export a backup.
 import { spawn } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -50,8 +50,16 @@ try {
   await page.getByRole('searchbox', { name: 'Search food' }).fill('tandoori');
   await page.getByRole('button', { name: 'Add Tandoori chicken' }).click();
   await page.getByRole('button', { name: 'Close' }).click();
-  await page.getByRole('img', { name: 'Calories 950 of 1800' }).waitFor({ timeout: 3000 })
-    .catch(() => fail('expected 950 kcal after breakfast + tandoori'));
+  await page.getByRole('img', { name: 'Calories 950 of 1650' }).waitFor({ timeout: 3000 })
+    .catch(() => fail('expected 950 kcal of 1650 after breakfast + tandoori'));
+  // Motivation cards
+  await page.getByRole('region', { name: 'Energy balance' }).waitFor();
+  await page.getByRole('region', { name: /Today with your coach|Today's score/ }).waitFor();
+  await page.getByRole('region', { name: 'Streaks' }).waitFor();
+  await page.getByRole('region', { name: 'Goal 80 kg' }).waitFor();
+  await page.getByRole('button', { name: 'Hungry? Quick help' }).click();
+  await page.getByRole('dialog', { name: 'Hungry? Try these first' }).waitFor();
+  await page.getByRole('button', { name: 'Close' }).click();
   await page.getByRole('button', { name: 'Add a glass' }).click();
   await page.waitForTimeout(300);
   await shot('today');
@@ -78,10 +86,19 @@ try {
   await shot('howto');
   await dialog.getByRole('button', { name: 'Close' }).click();
 
+  const voice = page.getByRole('button', { name: 'Voice coach' });
+  await voice.click();
+  await page.locator('.voice-toggle[aria-pressed="true"]').waitFor({ timeout: 3000 }).catch(() => fail('voice coach did not turn on'));
   await page.getByLabel('Barbell bench press set 1 kg').fill('40');
   await page.getByRole('button', { name: 'Set 1 done' }).first().click();
   await page.getByRole('timer').waitFor();
   if ((await page.getByRole('button', { name: 'Set 1 done' }).first().getAttribute('aria-pressed')) !== 'true') fail('set not ticked');
+  // First workout badge is celebrated once
+  const party = page.getByRole('dialog', { name: 'New badge!' });
+  await party.waitFor({ timeout: 4000 }).catch(() => fail('first workout badge not shown'));
+  await party.getByText('First workout').waitFor();
+  await shot('badge');
+  await party.getByRole('button', { name: 'OK' }).click();
   await shot('workout');
 
   // Progress: add a weigh-in
@@ -90,7 +107,9 @@ try {
   await page.getByRole('button', { name: '+ Weigh-in' }).click();
   await page.getByLabel('Weight', { exact: true }).fill('95.4');
   await page.getByRole('button', { name: 'Save', exact: true }).click();
-  await page.getByText('95.4 kg', { exact: true }).waitFor();
+  await page.getByText('95.4 kg', { exact: true }).first().waitFor();
+  await page.getByRole('region', { name: 'Badges' }).waitFor();
+  await page.getByRole('region', { name: 'Body check-in' }).waitFor();
   await shot('progress');
 
   // Plan: backup export downloads a file
@@ -99,6 +118,24 @@ try {
   const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Save backup' }).click()]);
   if (!download.suggestedFilename().startsWith('hashan-fit-backup-')) fail('backup file name');
   await shot('plan');
+
+  // Tamil and bigger text
+  await page.getByRole('button', { name: 'தமிழ்' }).click();
+  await page.getByRole('heading', { name: 'காட்சி மற்றும் மொழி' }).waitFor();
+  await page.getByRole('button', { name: 'How to' }).first().click();
+  await page.getByRole('heading', { name: 'எப்படிச் செய்வது' }).waitFor();
+  await page.getByText('bench மீது படுங்கள்', { exact: false }).first().waitFor({ timeout: 4000 }).catch(() => fail('Tamil exercise steps not shown'));
+  await page.getByRole('button', { name: 'Close' }).click();
+  await page.getByRole('switch', { name: 'பெரிய எழுத்தும் பொத்தான்களும்' }).click();
+  await page.waitForFunction(() => document.documentElement.classList.contains('large'), null, { timeout: 3000 }).catch(() => fail('bigger text not applied'));
+  await page.getByRole('button', { name: 'Home', exact: true }).click();
+  await page.getByRole('region', { name: 'சக்தி சமநிலை' }).waitFor();
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await shot('home-tamil');
+  await page.getByRole('button', { name: 'Plan', exact: true }).click();
+  await page.getByRole('switch', { name: 'பெரிய எழுத்தும் பொத்தான்களும்' }).click();
+  await page.getByRole('button', { name: 'English' }).click();
+  await page.getByRole('heading', { name: 'Display and language' }).waitFor();
 
   // Calendar file is served
   const ics = await (await fetch(`${BASE}/work-days.ics`)).text();

@@ -127,6 +127,15 @@ export interface Settings {
   lastSyncAt?: string;
   /** Set once the first-run welcome screen has been passed */
   welcomed?: boolean;
+  goalWeightKg: number;
+  age: number;
+  /** Plan revision the stored settings were written for (2 = 96 to 80 kg from 27 Dec 2026). */
+  planVersion?: number;
+  lang: 'en' | 'ta';
+  largeText: boolean;
+  voiceCoach: boolean;
+  /** Badges the user has already been shown, so new ones can be celebrated once. */
+  seenBadges: string[];
 }
 
 export interface DayContext {

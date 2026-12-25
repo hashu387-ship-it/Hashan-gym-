@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import planDoc from '../../docs/health-plan.md?raw';
+import planDocTa from '../../docs/health-plan.ta.md?raw';
 import setupDoc from '../../docs/google-health-setup.md?raw';
 import { HowTo } from '../components/ExerciseDemo';
 import { Markdown, splitSections } from '../components/Markdown';
@@ -11,7 +12,7 @@ import { isValidDate } from '../logic/dates';
 import { EXERCISE_BY_ID, demoFrames } from '../plan/exercises';
 import { SESSIONS, WEEK_SCHEDULE } from '../plan/program';
 import type { ExerciseInfo, Settings } from '../plan/types';
-import { useApp } from '../state';
+import { useApp, useT } from '../state';
 import { SYNC_MESSAGES, connectFitbit, disconnectFitbit, pairWithCode } from '../sync/client';
 
 const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
@@ -20,7 +21,7 @@ export function PlanScreen() {
   const { settings, today } = useApp();
   const ctx = dayContext(today, settings);
   const [howTo, setHowTo] = useState<ExerciseInfo | null>(null);
-  const sections = splitSections(planDoc).filter(([t]) => t);
+  const sections = splitSections(settings.lang === 'ta' ? planDocTa : planDoc).filter(([t]) => t);
 
   return (
     <div>
@@ -63,6 +64,7 @@ export function PlanScreen() {
       ))}
 
       <h2 style={{ marginTop: 24 }}>Settings</h2>
+      <DisplaySettings settings={settings} />
       <FitbitSettings />
       <BackupSettings />
       <CalendarSettings />
@@ -223,6 +225,7 @@ function TargetSettings({ settings }: { settings: Settings }) {
         <label className="field">Protein (g)<NumInput ariaLabel="Protein target" value={draft.proteinTarget} onChange={(v) => v !== undefined && set('proteinTarget', v)} step="5" /></label>
         <label className="field">Extra steps<NumInput ariaLabel="Extra steps" value={draft.stepsBonus} onChange={(v) => set('stepsBonus', v ?? 0)} step="500" /></label>
         <label className="field">Start weight (kg)<NumInput ariaLabel="Start weight" value={draft.startWeightKg} onChange={(v) => v !== undefined && set('startWeightKg', v)} step="0.1" /></label>
+        <label className="field">Goal weight (kg)<NumInput ariaLabel="Goal weight" value={draft.goalWeightKg} onChange={(v) => v !== undefined && set('goalWeightKg', v)} step="0.5" min={50} /></label>
       </div>
       <h3 style={{ marginTop: 14 }}>Lipo 6</h3>
       <div className="grid2">
@@ -251,9 +254,49 @@ function TargetSettings({ settings }: { settings: Settings }) {
       ))}
       {!datesOk && <div className="banner bad">Check the dates. Ramadan's first day must be before its last day.</div>}
       <button className="btn block" style={{ marginTop: 14 }} disabled={!datesOk} onClick={async () => {
-        await saveSettings({ ...draft, kcalTarget: Math.max(1600, draft.kcalTarget) });
+        // Save only this card's fields, so display choices made elsewhere are never overwritten.
+        await saveSettings({
+          kcalTarget: Math.max(1600, draft.kcalTarget),
+          proteinTarget: draft.proteinTarget,
+          stepsBonus: draft.stepsBonus,
+          startWeightKg: draft.startWeightKg,
+          goalWeightKg: Math.min(draft.goalWeightKg, draft.startWeightKg - 1),
+          lipoEnabled: draft.lipoEnabled,
+          lipoEndDate: draft.lipoEndDate,
+          ramadanStart: draft.ramadanStart,
+          ramadanEnd: draft.ramadanEnd,
+          defaultBreakfast: draft.defaultBreakfast,
+        });
         showToast('Settings saved');
       }}>Save settings</button>
+    </section>
+  );
+}
+
+function Switch({ on, label, onChange }: { on: boolean; label: string; onChange: (v: boolean) => void }) {
+  return <button className="switch" role="switch" aria-checked={on} aria-label={label} onClick={() => onChange(!on)} />;
+}
+
+function DisplaySettings({ settings }: { settings: Settings }) {
+  const t = useT();
+  return (
+    <section className="card" aria-label={t('settings.display')}>
+      <h2>{t('settings.display')}</h2>
+      <div className="switch-row">
+        <span>{t('settings.language')}</span>
+        <div className="seg" role="group" aria-label={t('settings.language')}>
+          <button aria-pressed={settings.lang === 'en'} onClick={() => void saveSettings({ lang: 'en' })}>English</button>
+          <button aria-pressed={settings.lang === 'ta'} lang="ta" onClick={() => void saveSettings({ lang: 'ta' })}>தமிழ்</button>
+        </div>
+      </div>
+      <div className="switch-row">
+        <span>{t('settings.bigText')}</span>
+        <Switch on={settings.largeText} label={t('settings.bigText')} onChange={(v) => void saveSettings({ largeText: v })} />
+      </div>
+      <div className="switch-row">
+        <span>{t('settings.voice')}</span>
+        <Switch on={settings.voiceCoach} label={t('settings.voice')} onChange={(v) => void saveSettings({ voiceCoach: v })} />
+      </div>
     </section>
   );
 }

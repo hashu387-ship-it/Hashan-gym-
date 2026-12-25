@@ -17,7 +17,8 @@ function item(
   };
 }
 
-const finisher = item('incline-walk', d(1, 15), { unit: 'minutes', alternatives: ['stationary-bike', 'elliptical'] });
+/** Incline walk after every weight session: 15 minutes in weeks 1-4, then 20. */
+const finisher = item('incline-walk', d(1, 15), { unit: 'minutes', later: d(1, 20), alternatives: ['stationary-bike', 'elliptical'] });
 
 export const SESSIONS: Record<SessionId, Session> = {
   upperA: {
@@ -132,7 +133,7 @@ export function sessionItems(session: Session, phase: PhaseId): SessionItem[] {
 
 /** Sets and rep range for an item in a phase (spec A3 and A5). */
 export function prescription(it: SessionItem, phase: PhaseId): Dose {
-  if (it.unit === 'minutes') return it.base;
+  if (it.unit === 'minutes') return phase === 'build' || phase === 'push' || phase === 'continue' ? it.later ?? it.base : it.base;
   switch (phase) {
     case 'build':
     case 'push':
@@ -148,7 +149,7 @@ export function prescription(it: SessionItem, phase: PhaseId): Dose {
 }
 
 export const PHASE_LABEL: Record<PhaseId, string> = {
-  before: 'Starts Sunday 8 Nov',
+  before: 'Not started yet',
   foundation: 'Foundation',
   build: 'Build',
   recovery: 'Recovery week',
@@ -156,7 +157,7 @@ export const PHASE_LABEL: Record<PhaseId, string> = {
   transition: 'Transition day',
   ramadan: 'Ramadan',
   eid: 'Eid',
-  continue: 'Continue to 78 kg',
+  continue: 'Push to goal',
 };
 
 export const PHASE_EFFORT: Record<PhaseId, string> = {
@@ -168,7 +169,7 @@ export const PHASE_EFFORT: Record<PhaseId, string> = {
   transition: 'Rest day before Ramadan.',
   ramadan: '3 sets of the first 4 exercises, about 3 reps before failure. About 45 minutes.',
   eid: 'Rest and enjoy Eid. Light walking.',
-  continue: 'Same as the Push phase. Keep going until 78 kg.',
+  continue: 'Main lifts 4 sets at the lower rep range. Stop 1-2 reps before failure. Keep going to your goal.',
 };
 
 export function restSeconds(it: SessionItem): number {

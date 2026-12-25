@@ -5,13 +5,16 @@ import { IconChevronLeft, IconChevronRight, IconDumbbell, IconFlame, IconFood, I
 import { LineChart } from '../components/LineChart';
 import { NumInput, Sheet, showToast } from '../components/ui';
 import { db, type DayLog, type WorkoutLog } from '../db/db';
-import { bmi, dayTotals, targetWeightAt } from '../logic/checks';
+import { bmi, dayTotals, planLine, targetWeightAt } from '../logic/checks';
 import { dayContext } from '../logic/context';
 import { addDays, dayMonth, diffDays, weekday } from '../logic/dates';
 import { bestE1rm } from '../logic/strength';
 import { EXERCISE_BY_ID } from '../plan/exercises';
 import { SESSIONS } from '../plan/program';
 import { useApp } from '../state';
+import { BadgeGrid, GoalCard } from '../components/HubCards';
+import { BodyCheckin } from '../components/BodyCheckin';
+import { useHub } from '../hub';
 
 const MAIN_LIFTS = ['bench-press', 'back-squat', 'lat-pulldown', 'trap-bar-deadlift'];
 const avg = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null);
@@ -27,18 +30,22 @@ export function ProgressScreen() {
 
   const latest = weighIns.at(-1);
   const lost = latest ? Math.round((settings.startWeightKg - latest.kg) * 10) / 10 : 0;
-  const chartEnd = '2027-04-15';
-  const targetLine = [settings.startDate, addDays(settings.startDate, 90), settings.ramadanEnd, chartEnd].map((d) => ({ date: d, value: targetWeightAt(d, settings) }));
+  const plan = planLine(settings);
+  const chartEnd = addDays(plan[3].date, 14);
+  const targetLine = plan.map((pt) => ({ date: pt.date, value: pt.kg }));
+  const hub = useHub();
   const points = [{ date: settings.startDate, value: settings.startWeightKg }, ...weighIns.filter((w) => w.date > settings.startDate).map((w) => ({ date: w.date, value: w.kg }))];
   const waist = weighIns.filter((w) => w.waistCm).map((w) => ({ date: w.date, value: w.waistCm! }));
 
   return (
     <div>
       <WeekStats days={days} workouts={workouts} />
+      <GoalCard hub={hub} />
+      <BadgeGrid hub={hub} />
       <h2 style={{ marginTop: 24 }}>Body</h2>
       <div className="grid3">
         <div className="stat"><div className="v">{latest ? latest.kg : settings.startWeightKg}</div><div className="k">kg now</div></div>
-        <div className="stat"><div className="v">{lost > 0 ? `-${lost}` : lost}</div><div className="k">kg since 96</div></div>
+        <div className="stat"><div className="v">{lost > 0 ? `-${lost}` : lost}</div><div className="k">kg since {settings.startWeightKg}</div></div>
         <div className="stat"><div className="v">{bmi(latest?.kg ?? settings.startWeightKg, settings.heightCm)}</div><div className="k">BMI</div></div>
       </div>
 
@@ -47,7 +54,7 @@ export function ProgressScreen() {
           <h2 style={{ margin: 0 }}>Weight</h2>
           <button className="btn small" onClick={() => setAdding(true)}>+ Weigh-in</button>
         </div>
-        <p className="small muted">Dots are your Friday weigh-ins. The dashed line is the plan: 83 kg by 6 Feb, 78 kg by mid-April. Target today: {targetWeightAt(today, settings)} kg.</p>
+        <p className="small muted">Dots are your Friday weigh-ins. The dashed line is the plan: {plan[1].kg} kg before Ramadan, {plan[2].kg} kg after it, and {settings.goalWeightKg} kg by {dayMonth(plan[3].date)}. Target today: {targetWeightAt(today, settings)} kg.</p>
         <LineChart label="Weight chart" points={points} target={targetLine} from={settings.startDate} to={chartEnd} unit="kg" />
         {weighIns.length > 0 && (
           <ul className="list" style={{ marginTop: 8 }}>
@@ -69,6 +76,7 @@ export function ProgressScreen() {
         </section>
       )}
 
+      <BodyCheckin weighIns={weighIns} />
       <WeeklyTable days={days} workouts={workouts} />
       <StrengthCards workouts={workouts} />
 

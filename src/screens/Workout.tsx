@@ -1,7 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useRef, useState } from 'react';
 import { HowTo } from '../components/ExerciseDemo';
-import { IconCheck, IconPlay, IconSwap } from '../components/icons';
+import { IconCheck, IconPlay, IconSpeaker, IconSwap } from '../components/icons';
 import { NumInput, Sheet, showToast } from '../components/ui';
 import { db, type WorkoutLog } from '../db/db';
 import { getWorkout, lastSetsFor, saveSettings, workoutId } from '../db/queries';
@@ -11,7 +11,27 @@ import { weightAdvice, type SetLog } from '../logic/strength';
 import { EXERCISE_BY_ID, demoFrames } from '../plan/exercises';
 import { PHASE_EFFORT, SESSIONS, prescription, restSeconds, sessionItems } from '../plan/program';
 import type { Dose, ExerciseInfo, PhaseId, SessionId, SessionItem, SetUnit } from '../plan/types';
-import { useApp } from '../state';
+import { useApp, useT } from '../state';
+import { translate, type Key } from '../i18n/strings';
+import { canSpeak, hasTamilVoice, speak } from '../lib/voice';
+
+interface Line {
+  en: string;
+  ta: string;
+}
+
+const both = (key: Key, vars?: Record<string, string | number>): Line => ({ en: translate('en', key, vars), ta: translate('ta', key, vars) });
+
+/** What the voice coach says to introduce an exercise, in both languages. */
+function exerciseLine(name: string, dose: Dose, unit: SetUnit, kg: number | null | undefined): Line {
+  const make = (lang: 'en' | 'ta') => {
+    const range = dose.low === dose.high ? String(dose.low) : translate(lang, 'unit.to', { a: dose.low, b: dose.high });
+    const reps = `${range} ${translate(lang, `unit.${unit}` as Key)}`;
+    const head = unit === 'minutes' || dose.sets === 1 ? translate(lang, 'voice.cardio', { name, reps }) : translate(lang, 'voice.exercise', { name, sets: dose.sets, reps });
+    return kg ? `${head} ${translate(lang, 'voice.weight', { kg })}` : head;
+  };
+  return { en: make('en'), ta: make('ta') };
+}
 
 const UNIT_LABEL: Record<SetUnit, string> = { reps: 'reps', seconds: 'sec', perSide: 'each side', metres: 'm', minutes: 'min' };
 const PICKABLE: SessionId[] = ['upperA', 'lowerA', 'upperB', 'lowerB', 'circuit', 'fullBody', 'cardio', 'ramadanWalk', 'rest'];
@@ -24,13 +44,32 @@ function doseText(d: Dose, unit: SetUnit): string {
 
 export function WorkoutScreen() {
   const { settings, date } = useApp();
+  const t = useT();
   const ctx = dayContext(date, settings);
+  const lines = useRef<Record<number, Line>>({});
+  const voiceOn = settings.voiceCoach && canSpeak();
+  const say = (line: Line | undefined) => {
+    if (voiceOn && line) speak(line, settings.lang);
+  };
+  const toggleVoice = async () => {
+    const on = !settings.voiceCoach;
+    await saveSettings({ voiceCoach: on });
+    if (!on || !canSpeak()) {
+      if (on) showToast('This phone cannot speak from a web page.');
+      return;
+    }
+    if (settings.lang === 'ta' && window.speechSynthesis.getVoices().length > 0 && !hasTamilVoice()) showToast(t('voice.noTamil'));
+    // Speaking straight from the tap also unlocks speech on iPhone.
+    const intro = both('voice.start', { session: session.title, n: items.length });
+    const first = lines.current[0];
+    speak({ en: `${intro.en} ${first?.en ?? ''}`, ta: `${intro.ta} ${first?.ta ?? ''}` }, settings.lang);
+  };
   const [picked, setPicked] = useState<SessionId | null>(null);
   const sessionId = picked ?? ctx.sessionId;
   const session = SESSIONS[sessionId];
   const items = sessionItems(session, ctx.phase);
   const log = useLiveQuery(() => db.workouts.get(workoutId(date, sessionId)), [date, sessionId]);
-  const [timer, setTimer] = useState<{ until: number; total: number } | null>(null);
+  const [timer, setTimer] = useState<{ until: number; total: number; next?: Line } | null>(null);
   const [howTo, setHowTo] = useState<ExerciseInfo | null>(null);
   const [swapFor, setSwapFor] = useState<SessionItem | null>(null);
 
@@ -46,6 +85,7 @@ export function WorkoutScreen() {
     const volume = sets.reduce((a, s) => a + (s.kg ?? 0) * (s.reps ?? 0), 0);
     await save((w) => ({ ...w, finishedAt: new Date().toISOString() }));
     setTimer(null);
+    say(both('voice.done'));
     showToast(`Saved: ${sets.length} sets${volume ? `, ${Math.round(volume).toLocaleString('en-US')} kg lifted` : ''}. Well done.`);
   };
 
@@ -57,6 +97,11 @@ export function WorkoutScreen() {
           <div className="muted small">{shortDate(date)} - {session.focus}</div>
           <span className="phase-pill">{ctx.label}</span>
         </div>
+        {session.kind !== 'rest' && (
+          <button className="chip voice-toggle" aria-pressed={settings.voiceCoach} onClick={() => void toggleVoice()}>
+            <IconSpeaker width={16} height={16} />{t('voice.toggle')}
+          </button>
+        )}
       </div>
       <label className="field" style={{ marginTop: 14 }}>
         Session
@@ -88,6 +133,7 @@ export function WorkoutScreen() {
           swapId={settings.swaps[it.exerciseId]}
           onHowTo={setHowTo}
           onSwap={() => setSwapFor(it)}
+          onLine={(line) => { lines.current[idx] = line; }}
           onSet={async (s) => {
             await save((w) => {
               const others = w.sets.filter((x) => !(x.exerciseId === s.exerciseId && x.setIndex === s.setIndex));
@@ -95,7 +141,12 @@ export function WorkoutScreen() {
             });
             if (s.done && it.unit !== 'minutes') {
               const secs = restSeconds(it);
-              setTimer({ until: Date.now() + secs * 1000, total: secs });
+              // After the last set of an exercise, the coach introduces the next exercise instead of "next set".
+              const dose = prescription(it, ctx.phase);
+              const doneBefore = (log?.sets ?? []).filter((x) => x.exerciseId === s.exerciseId && x.done && x.setIndex !== s.setIndex).length;
+              const finished = doneBefore + 1 >= dose.sets;
+              setTimer({ until: Date.now() + secs * 1000, total: secs, next: finished ? lines.current[idx + 1] : both('voice.next') });
+              say(both('voice.rest', { s: secs }));
             }
           }}
         />
@@ -107,7 +158,15 @@ export function WorkoutScreen() {
         </button>
       )}
 
-      {timer && <RestTimer until={timer.until} onDone={() => setTimer(null)} onAdd={(s) => setTimer({ ...timer, until: timer.until + s * 1000 })} />}
+      {timer && (
+        <RestTimer
+          until={timer.until}
+          onDone={() => setTimer(null)}
+          onAdd={(s) => setTimer({ ...timer, until: timer.until + s * 1000 })}
+          onTen={() => timer.total >= 20 && say(both('voice.ten'))}
+          onZero={() => say(timer.next)}
+        />
+      )}
       {howTo && <Sheet title={howTo.name} onClose={() => setHowTo(null)}><HowTo exercise={howTo} /></Sheet>}
       {swapFor && (
         <Sheet title="Swap exercise" onClose={() => setSwapFor(null)}>
@@ -140,7 +199,7 @@ export function WorkoutScreen() {
   );
 }
 
-function ExerciseCard({ item, dose, phase, date, sets, swapId, onHowTo, onSwap, onSet }: {
+function ExerciseCard({ item, dose, phase, date, sets, swapId, onHowTo, onSwap, onSet, onLine }: {
   item: SessionItem;
   dose: Dose;
   phase: PhaseId;
@@ -150,6 +209,7 @@ function ExerciseCard({ item, dose, phase, date, sets, swapId, onHowTo, onSwap, 
   onHowTo: (e: ExerciseInfo) => void;
   onSwap: () => void;
   onSet: (s: SetLog) => void;
+  onLine: (line: Line) => void;
 }) {
   const ex = EXERCISE_BY_ID[swapId ?? item.exerciseId];
   const last = useLiveQuery(() => lastSetsFor(ex.id, date), [ex.id, date]) ?? [];
@@ -159,6 +219,11 @@ function ExerciseCard({ item, dose, phase, date, sets, swapId, onHowTo, onSwap, 
   const mine = sets.filter((s) => s.exerciseId === ex.id);
   const doneCount = mine.filter((s) => s.done).length;
   const withKg = item.unit === 'reps' || item.unit === 'perSide' || item.unit === 'metres';
+  const advisedKg = advice?.kg;
+  useEffect(() => {
+    onLine(exerciseLine(ex.name, dose, item.unit, withKg ? advisedKg : null));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ex.name, dose.sets, dose.low, dose.high, item.unit, advisedKg, withKg]);
 
   return (
     <section className="card" aria-label={ex.name}>
@@ -226,19 +291,26 @@ function ExerciseCard({ item, dose, phase, date, sets, swapId, onHowTo, onSwap, 
   );
 }
 
-function RestTimer({ until, onDone, onAdd }: { until: number; onDone: () => void; onAdd: (s: number) => void }) {
+function RestTimer({ until, onDone, onAdd, onTen, onZero }: { until: number; onDone: () => void; onAdd: (s: number) => void; onTen: () => void; onZero: () => void }) {
   const [now, setNow] = useState(Date.now());
   const buzzed = useRef(false);
+  const warned = useRef(false);
   useEffect(() => {
     buzzed.current = false;
+    warned.current = false;
     const id = window.setInterval(() => setNow(Date.now()), 250);
     return () => window.clearInterval(id);
   }, [until]);
   const left = Math.max(0, Math.ceil((until - now) / 1000));
   useEffect(() => {
+    if (left === 10 && !warned.current) {
+      warned.current = true;
+      onTen();
+    }
     if (left === 0 && !buzzed.current) {
       buzzed.current = true;
       navigator.vibrate?.([200, 100, 200]);
+      onZero();
       const t = window.setTimeout(onDone, 2500);
       return () => window.clearTimeout(t);
     }
