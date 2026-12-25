@@ -322,3 +322,14 @@ code { background: var(--card-hi); padding: 1px 5px; border-radius: 6px; font-si
 
 .weight-box { margin-top: 12px; background: var(--card-hi); border-radius: 18px; padding: 10px 14px; }
 .weight-box.up { box-shadow: inset 0 0 0 2px var(--lime); }
+
+/* 3D exercise player */
+.three-stage { position: relative; border-radius: 22px; overflow: hidden; background: linear-gradient(180deg, var(--blue-soft), var(--card)); aspect-ratio: 1 / 1.05; }
+.three-canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+.three-loading { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: 14px; }
+.three-badge { position: absolute; left: 10px; top: 10px; padding: 5px 12px; border-radius: 999px; font-size: 12px; font-weight: 700; color: #fff; }
+.three-badge.bad { background: #e2402c; }
+.three-badge.good { background: #18a25a; }
+.chip:disabled { opacity: 0.5; cursor: default; }
+.chips .chip.coral { background: var(--coral); color: #fff; }
+.chips .chip.lime { background: var(--lime); color: #0c0e10; }

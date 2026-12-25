@@ -64,6 +64,11 @@ try {
   const dialog = page.getByRole('dialog', { name: 'Barbell bench press' });
   await dialog.waitFor();
   await dialog.getByText('How to do it').waitFor();
+  // 3D model opens first (or falls back to photos when the browser has no WebGL)
+  await dialog.locator('.three-canvas, .demo').first().waitFor();
+  const clip = await fetch(`${BASE}/3d/data/clips/barbell-bench-press-male.bin`);
+  if (!clip.ok) fail('3D clip not served');
+  await dialog.getByRole('tab', { name: 'Photos' }).click();
   const loaded = await dialog.locator('.demo img').first().evaluate((img) => img.complete && img.naturalWidth > 0);
   if (!loaded) fail('demo image did not load');
   // the demo loops: the end frame should become the visible one within ~1.2 s

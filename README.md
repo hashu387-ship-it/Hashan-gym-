@@ -23,4 +23,4 @@ npm run e2e        # phone-size smoke test against the build (uses the installed
 
 Data is stored on the phone (IndexedDB). The only server code is in `api/`: five Vercel functions for Google sign-in. They need these environment variables in Vercel: `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `TOKEN_ENC_KEY`, `ALLOWED_EMAIL`, `APP_ORIGIN`. Without them the app works and Fitbit sync says it is not set up.
 
-Exercise photos come from [Free Exercise DB](https://github.com/yuhonas/free-exercise-db) (public domain, Unlicense). This is general fitness guidance, not medical advice.
+3D exercise models come from [talktofit-3d-exercises](https://github.com/cihataykas/talktofit-3d-exercises) by Mustafa Cihat Aykaş (MIT); its gym machines come from [gym3d](https://github.com/devteamdrew/gym3d) by devteamdrew (MIT). To refresh them: `node scripts/import-3d.mjs /path/to/talktofit-3d-exercises`. Exercise photos come from [Free Exercise DB](https://github.com/yuhonas/free-exercise-db) (public domain, Unlicense). This is general fitness guidance, not medical advice.

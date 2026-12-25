@@ -29,17 +29,23 @@ export default defineConfig({
         globPatterns: ['**/*.{js,css,html,png,svg,webmanifest}'],
         globIgnores: ['demos/**'],
         navigateFallback: '/index.html',
-        navigateFallbackDenylist: [/^\/api\//, /\.ics$/],
+        navigateFallbackDenylist: [/^\/api\//, /^\/3d\//, /\.ics$/],
         runtimeCaching: [
           {
             urlPattern: ({ url }) => url.pathname.startsWith('/demos/'),
             handler: 'CacheFirst',
             options: { cacheName: 'demos', expiration: { maxEntries: 200 } },
           },
+          {
+            urlPattern: ({ url }) => url.pathname.startsWith('/3d/'),
+            handler: 'CacheFirst',
+            options: { cacheName: '3d-exercises', expiration: { maxEntries: 400 } },
+          },
         ],
       },
     }),
   ],
+  build: { chunkSizeWarningLimit: 700 },
   test: {
     environment: 'node',
     include: ['src/**/*.test.ts', 'api/**/*.test.ts'],

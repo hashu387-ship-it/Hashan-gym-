@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { demoFrames } from '../plan/exercises';
+import { Exercise3D, has3D } from './Exercise3D';
 import type { ExerciseInfo } from '../plan/types';
 
 function useReducedMotion(): boolean {
@@ -50,9 +51,18 @@ export function DemoPlayer({ exercise }: { exercise: ExerciseInfo }) {
 }
 
 export function HowTo({ exercise }: { exercise: ExerciseInfo }) {
+  const [view, setView] = useState<'3d' | 'photos'>(has3D(exercise.id) ? '3d' : 'photos');
   return (
     <div className="stack">
-      <DemoPlayer exercise={exercise} />
+      {has3D(exercise.id) && (
+        <div className="chips" role="tablist" aria-label="Demo type">
+          <button role="tab" aria-selected={view === '3d'} className={`chip${view === '3d' ? ' on' : ''}`} onClick={() => setView('3d')}>3D model</button>
+          <button role="tab" aria-selected={view === 'photos'} className={`chip${view === 'photos' ? ' on' : ''}`} onClick={() => setView('photos')}>Photos</button>
+        </div>
+      )}
+      {view === '3d'
+        ? <Exercise3D exerciseId={exercise.id} fallback={<DemoPlayer exercise={exercise} />} />
+        : <DemoPlayer exercise={exercise} />}
       <p className="small muted">Works: {exercise.muscles}</p>
       <div>
         <h3>How to do it</h3>
@@ -66,7 +76,7 @@ export function HowTo({ exercise }: { exercise: ExerciseInfo }) {
           {exercise.avoid.map((s, i) => <li key={i}>{s}</li>)}
         </ul>
       </div>
-      <p className="tiny muted">Photos: Free Exercise DB (public domain).</p>
+      <p className="tiny muted">3D: talktofit-3d-exercises by Mustafa Cihat Aykaş (MIT). Photos: Free Exercise DB (public domain).</p>
     </div>
   );
 }

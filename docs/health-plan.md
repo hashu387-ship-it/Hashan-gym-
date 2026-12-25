@@ -252,7 +252,7 @@ These numbers are estimates for typical restaurant portions. You can change any 
 
 ### How to do each exercise
 
-In the app, every exercise has a **How to** button. It shows a moving demo (the start and end position, looping), the steps to follow, and the common mistakes to avoid. Tap the photo to pause it.
+In the app, every exercise has a **How to** button. It opens a moving **3D model** of the exercise that you can turn with your finger, slow down, and use to see which muscles work. Under it, tap a common mistake (for example "Elbows flare out") to see the wrong form marked in red, then **Correct form** to see it done right in green. The **Photos** tab shows real start and end photos, and below are the steps to follow and the mistakes to avoid.
 
 ### How to read the session tables
 

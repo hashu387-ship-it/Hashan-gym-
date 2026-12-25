@@ -3,6 +3,7 @@ import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { EXERCISES, EXERCISE_BY_ID } from './exercises';
 import { FOODS } from './foods';
+import motion3d from './motion3d-catalog.json';
 import { SESSIONS } from './program';
 
 describe('exercise catalog', () => {
@@ -32,6 +33,19 @@ describe('exercise catalog', () => {
       [0, 1].map((f) => `public/demos/${e.demo}/${f}.jpg`).filter((p) => !existsSync(resolve(p))),
     );
     expect(missing).toEqual([]);
+  });
+});
+
+describe('3D exercises', () => {
+  const entries = motion3d as Record<string, { clip: string; mistakes: unknown[] }>;
+  it('has a 3D model for every exercise in the catalog', () => {
+    expect(EXERCISES.filter((e) => !entries[e.id]).map((e) => e.id)).toEqual([]);
+  });
+  it('has the male clip on disk for every 3D model', () => {
+    const missing = Object.values(entries).map((e) => `public/3d/data/clips/${e.clip}-male.bin`).filter((p) => !existsSync(resolve(p)));
+    expect(missing).toEqual([]);
+    expect(existsSync(resolve('public/3d/data/skins/male.jpg'))).toBe(true);
+    expect(existsSync(resolve('public/3d/data/equipment/gym3d-LICENSE.txt'))).toBe(true);
   });
 });
 

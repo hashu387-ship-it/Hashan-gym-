@@ -74,7 +74,7 @@ export function PlanScreen() {
       </details>
 
       <p className="tiny muted" style={{ marginTop: 16 }}>
-        Exercise photos: Free Exercise DB (public domain). This plan is general fitness guidance, not medical advice.
+        3D exercises: talktofit-3d-exercises by Mustafa Cihat Aykaş (<a href="/3d/LICENSE.txt">MIT License</a>), gym machines by devteamdrew (<a href="/3d/data/equipment/gym3d-LICENSE.txt">gym3d, MIT License</a>). Exercise photos: Free Exercise DB (public domain). This plan is general fitness guidance, not medical advice.
       </p>
 
       {howTo && <Sheet title={howTo.name} onClose={() => setHowTo(null)}><HowTo exercise={howTo} /></Sheet>}
