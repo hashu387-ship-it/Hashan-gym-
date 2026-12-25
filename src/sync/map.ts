@@ -41,8 +41,8 @@ export interface RollupResponse {
 }
 
 /**
- * One value per day. Google leaves the value out when the band was not worn, and sends 0 when it was
- * worn and nothing happened, so a day without a value is skipped and a real 0 is kept.
+ * One value per day. Google leaves the whole value (like `steps`) out when the band was not worn, so such a
+ * day is skipped. When the value is there, the band was worn, and a number missing inside it is a real 0.
  */
 function perDay<T>(r: RollupResponse, pick: (p: RollupPoint) => T | undefined): Record<string, T> {
   const out: Record<string, T> = {};
@@ -56,13 +56,17 @@ function perDay<T>(r: RollupResponse, pick: (p: RollupPoint) => T | undefined): 
 
 const num = (v: Num): number | undefined => (v === undefined || v === null || !Number.isFinite(Number(v)) ? undefined : Number(v));
 
+/** The number inside a value: 0 when Google sent the value without it, nothing when there is no value at all. */
+export const total = <K extends string>(value: { [k in K]?: Num } | undefined, key: K): Num => (value ? value[key] ?? 0 : undefined);
+
 export const mapSum = (r: RollupResponse, pick: (p: RollupPoint) => Num, factor = 1): Record<string, number> =>
   perDay(r, (p) => {
     const v = num(pick(p));
     return v === undefined ? undefined : Math.round(v * factor);
   });
 
-export const mapSteps = (r: RollupResponse) => mapSum(r, (p) => p.steps?.countSum);
+export const mapSteps = (r: RollupResponse) => mapSum(r, (p) => total(p.steps, 'countSum'));
+/** The body always burns something, so calories without a number are missing and never 0. */
 export const mapCalories = (r: RollupResponse) => mapSum(r, (p) => p.totalCalories?.kcalSum);
 
 /** Google writes a length of time as seconds with an s, like "4520s". */
@@ -72,8 +76,8 @@ export function seconds(d: string | undefined): number | undefined {
 
 export const mapActiveMinutes = (r: RollupResponse) =>
   perDay(r, (p) => {
-    const levels = p.activeMinutes?.activeMinutesRollupByActivityLevel;
-    if (!levels?.length) return undefined;
+    if (!p.activeMinutes) return undefined;
+    const levels = p.activeMinutes.activeMinutesRollupByActivityLevel ?? [];
     const of = (name: string) => num(levels.find((l) => l.activityLevel === name)?.activeMinutesSum) ?? 0;
     return { light: of('LIGHT'), moderate: of('MODERATE'), vigorous: of('VIGOROUS') };
   });
@@ -81,7 +85,7 @@ export const mapActiveMinutes = (r: RollupResponse) =>
 export const mapZoneMinutes = (r: RollupResponse) =>
   perDay(r, (p) => {
     const z = p.activeZoneMinutes;
-    if (!z || Object.keys(z).length === 0) return undefined;
+    if (!z) return undefined;
     return { fatBurn: num(z.sumInFatBurnHeartZone) ?? 0, cardio: num(z.sumInCardioHeartZone) ?? 0, peak: num(z.sumInPeakHeartZone) ?? 0 };
   });
 
@@ -107,7 +111,7 @@ function perPart<T>(r: RollupResponse, dayStart: Date, minutes: number, pick: (p
   return out;
 }
 
-export const mapStepsByHour = (r: RollupResponse, dayStart: Date) => perPart(r, dayStart, 60, (p) => num(p.steps?.countSum));
+export const mapStepsByHour = (r: RollupResponse, dayStart: Date) => perPart(r, dayStart, 60, (p) => num(total(p.steps, 'countSum')));
 export const mapHeartByHalfHour = (r: RollupResponse, dayStart: Date) => perPart(r, dayStart, 30, (p) => pulse(p.heartRate));
 
 export interface ListResponse<T> {

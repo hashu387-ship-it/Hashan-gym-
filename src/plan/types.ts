@@ -65,6 +65,8 @@ export type LoadKind = 'bar' | 'each' | 'single' | 'machine' | 'assist';
 export interface StartWeight {
   kg: number;
   kind: LoadKind;
+  /** Smallest useful jump in kg, where the usual one for this kind is too big for the muscle. */
+  step?: number;
 }
 
 export interface Dose {

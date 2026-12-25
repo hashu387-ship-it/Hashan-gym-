@@ -55,7 +55,7 @@ export const EXERCISES: ExerciseInfo[] = [
   },
   {
     id: 'lateral-raise', name: 'Lateral raise', body: 'upper',
-    start: { kg: 5, kind: 'each' },
+    start: { kg: 5, kind: 'each', step: 1 },
     muscles: 'Side shoulders',
     how: [
       'Stand tall with a light dumbbell in each hand at your sides.',
@@ -117,7 +117,7 @@ export const EXERCISES: ExerciseInfo[] = [
   },
   {
     id: 'lying-leg-curl', name: 'Lying leg curl', body: 'lower',
-    start: { kg: 20, kind: 'machine' },
+    start: { kg: 20, kind: 'machine', step: 5 },
     muscles: 'Hamstrings',
     how: [
       'Lie face down with the pad just above your heels and knees just off the bench edge.',
@@ -190,7 +190,7 @@ export const EXERCISES: ExerciseInfo[] = [
   },
   {
     id: 'face-pull', name: 'Face pull', body: 'upper',
-    start: { kg: 12.5, kind: 'machine' },
+    start: { kg: 12.5, kind: 'machine', step: 2.5 },
     muscles: 'Rear shoulders, upper back',
     how: [
       'Set a rope on a cable at face height. Hold the ends with thumbs pointing back toward you.',
@@ -468,15 +468,16 @@ export const EXERCISES: ExerciseInfo[] = [
   },
   {
     id: 'tbar-row', name: 'T-bar row', body: 'upper',
-    start: { kg: 20, kind: 'bar' },
+    // The plates only: a T-bar has no 20 kg bar and one loading end.
+    start: { kg: 20, kind: 'machine', step: 2.5 },
     muscles: 'Middle back, lats',
     how: [
-      'Stand over the T-bar, knees bent, hinged forward with a flat back.',
+      'Lie with your chest on the pad. Without a pad, stand over the T-bar, knees bent, hinged forward with a flat back.',
       'Hold the handle with both hands.',
       'Row it up to your chest, squeezing your shoulder blades.',
       'Lower with control.',
     ],
-    avoid: ['Standing up as you row.', 'Rounding your back.'],
+    avoid: ['Lifting your chest off the pad, or standing up as you row.', 'Rounding your back.'],
   },
   {
     id: 'machine-row', name: 'Machine row', body: 'upper',

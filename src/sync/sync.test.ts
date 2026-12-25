@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { civilRange, mapCalories, mapRestingHr, mapSleep, mapSteps } from './map';
+import { civilRange, mapCalories, mapRestingHr, mapSleep, mapSteps, mapStepsByHour } from './map';
 import { clearTokenCache, fetchBand, setRetryWait, SyncError } from './client';
 import { mapActiveMinutes, mapHeartByHalfHour, mapSessions, mapSum, mapWeight, mapZoneMinutes, seconds } from './map';
 import { METRICS, SCOPE_URL } from './metrics';
@@ -58,8 +58,10 @@ const at = (day: number) => ({ civilStartTime: { date: { year: 2026, month: 11, 
 
 describe('mapping the other measurements', () => {
   it('keeps a real zero and skips a day the band was not worn', () => {
+    // Google leaves a number out of its answer when it is 0, so an empty value also means worn with nothing recorded.
     const r = { rollupDataPoints: [{ ...at(5), steps: { countSum: '0' } }, { ...at(6), steps: {} }, { ...at(7) }] };
-    expect(mapSteps(r)).toEqual({ '2026-11-05': 0 });
+    expect(mapSteps(r)).toEqual({ '2026-11-05': 0, '2026-11-06': 0 });
+    expect(mapStepsByHour({ rollupDataPoints: [{ startTime: '2026-11-05T21:00:00Z', steps: {} }, { startTime: '2026-11-05T22:00:00Z' }] }, new Date('2026-11-06T00:00:00+03:00')).slice(0, 2)).toEqual([0, null]);
   });
   it('turns Google units into metres, minutes and kg', () => {
     expect(mapSum({ rollupDataPoints: [{ ...at(6), distance: { millimetersSum: '5230400' } }] }, (p) => p.distance?.millimetersSum, 1 / 1000)).toEqual({ '2026-11-06': 5230 });
@@ -73,8 +75,9 @@ describe('mapping the other measurements', () => {
   it('splits active and zone minutes by level', () => {
     expect(mapActiveMinutes({ rollupDataPoints: [{ ...at(6), activeMinutes: { activeMinutesRollupByActivityLevel: [{ activityLevel: 'VIGOROUS', activeMinutesSum: '22' }, { activityLevel: 'LIGHT', activeMinutesSum: '180' }] } }] }))
       .toEqual({ '2026-11-06': { light: 180, moderate: 0, vigorous: 22 } });
-    expect(mapZoneMinutes({ rollupDataPoints: [{ ...at(6), activeZoneMinutes: { sumInCardioHeartZone: '14' } }, { ...at(7), activeZoneMinutes: {} }] }))
-      .toEqual({ '2026-11-06': { fatBurn: 0, cardio: 14, peak: 0 } });
+    expect(mapZoneMinutes({ rollupDataPoints: [{ ...at(6), activeZoneMinutes: { sumInCardioHeartZone: '14' } }, { ...at(7), activeZoneMinutes: {} }, { ...at(8) }] }))
+      .toEqual({ '2026-11-06': { fatBurn: 0, cardio: 14, peak: 0 }, '2026-11-07': { fatBurn: 0, cardio: 0, peak: 0 } });
+    expect(mapActiveMinutes({ rollupDataPoints: [{ ...at(6), activeMinutes: {} }, { ...at(7) }] })).toEqual({ '2026-11-06': { light: 0, moderate: 0, vigorous: 0 } });
   });
   it('puts the pulse into half hours of the Riyadh day and leaves gaps empty', () => {
     const heartRate = { beatsPerMinuteMin: 60.2, beatsPerMinuteAvg: 71.6, beatsPerMinuteMax: 99 };

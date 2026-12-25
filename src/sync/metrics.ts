@@ -7,7 +7,7 @@ import type { BandDay } from '../db/queries';
 import type { BandVitals } from '../db/db';
 import {
   mapActiveMinutes, mapCalories, mapDailyList, mapHeart, mapRestingHr, mapSessions, mapSleep, mapSteps, mapSum, mapWeight, mapZoneMinutes, seconds,
-  type ListResponse, type RollupResponse,
+  total, type ListResponse, type RollupResponse,
 } from './map';
 
 export type ScopeId = 'activity' | 'measurements' | 'sleep';
@@ -51,9 +51,9 @@ const summary = (id: MetricId, type: string, scope: ScopeId, read: (r: ListRespo
 export const METRICS: Metric[] = [
   daily('steps', 'steps', 'activity', (r) => toDays(mapSteps(r), (steps) => ({ steps }))),
   daily('kcal', 'total-calories', 'activity', (r) => toDays(mapCalories(r), (kcalBurned) => ({ kcalBurned }))),
-  daily('activeKcal', 'active-energy-burned', 'activity', (r) => toDays(mapSum(r, (p) => p.activeEnergyBurned?.kcalSum), band('activeKcal'))),
-  daily('distance', 'distance', 'activity', (r) => toDays(mapSum(r, (p) => p.distance?.millimetersSum, 1 / 1000), band('distanceM'))),
-  daily('floors', 'floors', 'activity', (r) => toDays(mapSum(r, (p) => p.floors?.countSum), band('floors'))),
+  daily('activeKcal', 'active-energy-burned', 'activity', (r) => toDays(mapSum(r, (p) => total(p.activeEnergyBurned, 'kcalSum')), band('activeKcal'))),
+  daily('distance', 'distance', 'activity', (r) => toDays(mapSum(r, (p) => total(p.distance, 'millimetersSum'), 1 / 1000), band('distanceM'))),
+  daily('floors', 'floors', 'activity', (r) => toDays(mapSum(r, (p) => total(p.floors, 'countSum')), band('floors'))),
   daily('activeMin', 'active-minutes', 'activity', (r) => toDays(mapActiveMinutes(r), band('activeMin'))),
   daily('zoneMin', 'active-zone-minutes', 'activity', (r) => toDays(mapZoneMinutes(r), band('zoneMin'))),
   daily('sedentary', 'sedentary-period', 'activity', (r) => toDays(mapSum(r, (p) => seconds(p.sedentaryPeriod?.durationSum), 1 / 60), band('sedentaryMin'))),

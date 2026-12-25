@@ -34,6 +34,7 @@ export const LOAD_LABEL: Record<LoadKind, string> = {
 
 /** How much one step up is, by how the weight is counted. */
 export function weightStep(ex: ExerciseInfo): number {
+  if (ex.start?.step) return ex.start.step;
   switch (ex.start?.kind) {
     case 'bar': return ex.body === 'lower' ? 5 : 2.5;
     case 'each': return 2;

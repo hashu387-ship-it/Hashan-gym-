@@ -1,3 +1,4 @@
+import { weightStep } from '../logic/strength';
 import { describe, expect, it } from 'vitest';
 import { DETAILS, MOVES, MOVE_BY_ID } from './details';
 import tamil from './details.ta.json';
@@ -130,5 +131,17 @@ describe('style', () => {
     expect(all.filter((s) => !s.trim() || s !== s.trim())).toEqual([]);
     expect(all.filter((s) => /[\u2013\u2014]| - /.test(s))).toEqual([]);
     expect(all.filter((s) => /\p{Extended_Pictographic}/u.test(s))).toEqual([]);
+  });
+});
+
+describe('weight steps', () => {
+  it('say the same in the coaching text as in the weight advice', () => {
+    const wrong = EXERCISES.filter((ex) => {
+      const step = weightStep(ex);
+      const numbers = (DETAILS[ex.id].adjust.split(';').at(-1)!.match(/[\d.]+(?= kg| to)/g) ?? []).map(Number);
+      const upTo = /up to [\d.]+ kg/.test(DETAILS[ex.id].adjust);
+      return ex.start && numbers.length > 0 && (step > Math.max(...numbers) || (!upTo && step < Math.min(...numbers)));
+    });
+    expect(wrong.map((ex) => ex.id)).toEqual([]);
   });
 });
