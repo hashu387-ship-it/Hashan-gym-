@@ -76,23 +76,37 @@ Scopes are the permissions the app asks for. They are all read-only. The app can
 3. In the list, tick these two rows:
    - `openid`
    - `.../auth/userinfo.email` (this is the `email` scope)
-4. Scroll to the bottom of the panel, to **Manually add scopes**. Paste these three lines:
+4. Scroll to the bottom of the panel, to **Manually add scopes**. Paste these ten lines:
 
    ```
    https://www.googleapis.com/auth/googlehealth.activity_and_fitness.readonly
    https://www.googleapis.com/auth/googlehealth.health_metrics_and_measurements.readonly
    https://www.googleapis.com/auth/googlehealth.sleep.readonly
+   https://www.googleapis.com/auth/googlehealth.nutrition.readonly
+   https://www.googleapis.com/auth/googlehealth.location.readonly
+   https://www.googleapis.com/auth/googlehealth.mindfulness.readonly
+   https://www.googleapis.com/auth/googlehealth.irn.readonly
+   https://www.googleapis.com/auth/googlehealth.ecg.readonly
+   https://www.googleapis.com/auth/googlehealth.settings.readonly
+   https://www.googleapis.com/auth/googlehealth.profile.readonly
    ```
 
-5. Click **Add to table**. Check that the three new rows are ticked.
+5. Click **Add to table**. Check that the ten new rows are ticked.
 6. Click **Update**.
 7. Back on the Data Access page, scroll down and click **Save**.
 
-When you finish, the app must have exactly these five scopes, and no others:
+When you finish, the app must have exactly these twelve scopes, and no others:
 
 - `https://www.googleapis.com/auth/googlehealth.activity_and_fitness.readonly`
 - `https://www.googleapis.com/auth/googlehealth.health_metrics_and_measurements.readonly`
 - `https://www.googleapis.com/auth/googlehealth.sleep.readonly`
+- `https://www.googleapis.com/auth/googlehealth.nutrition.readonly`
+- `https://www.googleapis.com/auth/googlehealth.location.readonly`
+- `https://www.googleapis.com/auth/googlehealth.mindfulness.readonly`
+- `https://www.googleapis.com/auth/googlehealth.irn.readonly`
+- `https://www.googleapis.com/auth/googlehealth.ecg.readonly`
+- `https://www.googleapis.com/auth/googlehealth.settings.readonly`
+- `https://www.googleapis.com/auth/googlehealth.profile.readonly`
 - `openid`
 - `email`
 

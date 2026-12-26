@@ -60,6 +60,13 @@ describe('queries', () => {
     expect(d8.sleep).toEqual({ minutes: 410, source: 'band' });
     expect((await getDay('2026-11-09', db)).steps).toEqual({ value: 10200, source: 'band' });
   });
+
+  it('keeps a route that could not be read again', async () => {
+    const walk = { type: 'WALKING', name: 'Walk', start: '2026-11-08T05:00:00Z', end: '2026-11-08T05:30:00Z', minutes: 30, gpsId: '7' };
+    await applyBandData({ '2026-11-08': { band: { sessions: [{ ...walk, route: [[0, 0], [0, 90]] }] } } }, db);
+    await applyBandData({ '2026-11-08': { band: { sessions: [{ ...walk, kcal: 120 }] } } }, db);
+    expect((await getDay('2026-11-08', db)).band?.sessions).toEqual([{ ...walk, kcal: 120, route: [[0, 0], [0, 90]] }]);
+  });
 });
 
 describe('backup', () => {

@@ -5,7 +5,7 @@ import { timeAgo } from '../components/ui';
 import { dayContext } from '../logic/context';
 import { addDays } from '../logic/dates';
 import { weightAdvice } from '../logic/strength';
-import { ACTIVE_NAME, STAGE_NAME, STATE_TEXT, VITALS, ZONE_NAME } from '../logic/vitals';
+import { ACTIVE_NAME, ecgResult, FOOD_NAME, NO_VALUE, NOT_READ, SCOPES, STAGE_NAME, STATE_TEXT, VITAL_GROUPS, VITALS, ZONE_NAME } from '../logic/vitals';
 import { DEFAULT_SETTINGS } from '../plan/defaults';
 import { EXERCISES } from '../plan/exercises';
 import { GROUP_LABEL, SLOT_LABEL } from '../plan/foods';
@@ -41,7 +41,7 @@ function written(): string[] {
 }
 
 /** Same in both languages on purpose. */
-const SAME = new Set(['', 'kcal', 'km', 'min', 'h', 'bpm', 'ms', 'VO2 max', '%', '°C', 'kg', 'REM', 'Lipo 6']);
+const SAME = new Set(['', 'L', 'kcal', 'km', 'min', 'h', 'bpm', 'ms', 'VO2 max', '%', '°C', 'kg', 'REM', 'Lipo 6']);
 const ta = (text: string) => translate('ta', text as Key);
 const missing = (texts: string[]) => [...new Set(texts)].filter((x) => !SAME.has(x) && ta(x) === translate('en', x as Key));
 
@@ -58,7 +58,9 @@ describe('Tamil', () => {
   it('covers the texts that come from the plan and from the Fitbit sync', () => {
     expect(missing([
       ...VITALS.flatMap((v) => [v.name, v.unit, v.why, v.needs ?? '']),
-      ...[STATE_TEXT, SYNC_MESSAGES, STAGE_NAME, ACTIVE_NAME, ZONE_NAME, GROUP_LABEL, SLOT_LABEL, PHASE_EFFORT].flatMap((o) => Object.values(o)),
+      ...[...SCOPES, ...NOT_READ, ...VITAL_GROUPS].flatMap((x) => x.slice(-2)).filter((x) => x.length > 5),
+      ...['NORMAL_SINUS_RHYTHM', 'ATRIAL_FIBRILLATION', 'INCONCLUSIVE', 'UNREADABLE'].map(ecgResult), '120 g protein', 'pulse 74 to 64',
+      ...[NO_VALUE, FOOD_NAME, STATE_TEXT, SYNC_MESSAGES, STAGE_NAME, ACTIVE_NAME, ZONE_NAME, GROUP_LABEL, SLOT_LABEL, PHASE_EFFORT].flatMap((o) => Object.values(o)),
       ...Object.values(SESSIONS).flatMap((s) => [s.title, s.focus, ...s.notes]),
     ])).toEqual([]);
   });

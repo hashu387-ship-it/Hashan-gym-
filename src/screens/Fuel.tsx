@@ -72,13 +72,14 @@ export function FuelScreen() {
             <button className="btn soft" onClick={() => void drink(500)}>{t('+500 ml bottle')}</button>
             <button className="btn soft" disabled={day.waterMl <= 0} onClick={() => void drink(-GLASS)}>{t('Undo a glass')}</button>
           </div>
-          <p className="small muted">{t('Water is typed here only. Fitbit does not share it with the app.')}</p>
+          <p className="small muted">{day.band?.waterMl !== undefined ? t('Google Health has {n} L for this day. It is not added here, so nothing is counted twice.', { n: fmt(day.band.waterMl / 1000, 2) }) : t('Only the water you tap here counts.')}</p>
         </section>
 
         <section id="meals" aria-label={t('Meals')}>
           <div className="spread"><h2>{t('Meals')}</h2><button className="btn soft" onClick={() => setHungry(true)}>{t('hungry.button')}</button></div>
           <div className="tube"><div className="spread"><span>{t('Calories')}</span><span>{fmt(total.kcal)} / {fmt(ctx.kcalTarget)} kcal</span></div><Meter value={total.kcal} max={ctx.kcalTarget} label={t('Calories')} over /></div>
           <div className="tube"><div className="spread"><span>{t('Protein')}</span><span>{fmt(total.protein)} / {ctx.proteinTarget} g</span></div><Meter value={total.protein} max={ctx.proteinTarget} label={t('Protein')} /></div>
+          {day.band?.food && <p className="small muted">{t('Google Health has {n} kcal of food for this day. It is not added here, so nothing is counted twice.', { n: fmt(day.band.food.kcal) })}</p>}
           {ctx.mealSlots.map((slot) => {
             const items = day.meals.filter((m) => m.slot === slot);
             const sum = dayTotals(items);

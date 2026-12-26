@@ -28,20 +28,33 @@ async function waitForServer() {
   throw new Error('preview server did not start');
 }
 
+/** What the sign-in gave: at first two permissions, later all ten. */
+const FIRST = ['activity_and_fitness', 'sleep'];
+const ALL = [...FIRST, 'health_metrics_and_measurements', 'nutrition', 'location', 'mindfulness', 'irn', 'ecg', 'settings', 'profile'];
+let granted = FIRST;
+const place = (lat, lon) => `<Trackpoint><Position><LatitudeDegrees>${lat}</LatitudeDegrees><LongitudeDegrees>${lon}</LongitudeDegrees></Position></Trackpoint>`;
+const ROUTE = Array.from({ length: 60 }, (_, i) => place(24.7 + Math.sin(i / 9.5) / 300, 46.6 + (1 - Math.cos(i / 9.5)) / 240)).join('');
+
 /** Answers like Google Health: 14 days of steps and calories, a real 0, nothing for floors, no permission for pulse. */
 async function fakeGoogle(context, log) {
-  await context.route('**/api/token', (r) => r.fulfill({ json: { access_token: 'test', expires_in: 3600, scope: `${SCOPE}activity_and_fitness.readonly ${SCOPE}sleep.readonly` } }));
+  await context.route('**/api/token', (r) => r.fulfill({ json: { access_token: 'test', expires_in: 3600, scope: granted.map((x) => `${SCOPE}${x}.readonly`).join(' ') } }));
   await context.route('https://health.googleapis.com/**', (r) => {
     const headers = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' };
     if (r.request().method() === 'OPTIONS') return r.fulfill({ status: 204, headers });
     const url = new URL(r.request().url());
-    const type = /dataTypes\/([^/]+)/.exec(url.pathname)?.[1];
+    const type = /dataTypes\/([^/]+)/.exec(url.pathname)?.[1] ?? url.pathname.split('/').at(-1);
     log.add(type);
     const days = (make) => ({ rollupDataPoints: Array.from({ length: 14 }, (_, i) => {
       const d = new Date(Date.UTC(2026, 11, 30 + i));
       return { civilStartTime: { date: { year: d.getUTCFullYear(), month: d.getUTCMonth() + 1, day: d.getUTCDate() }, time: {} }, ...make(i) };
     }) });
     if (url.pathname.endsWith(':rollUp')) return r.fulfill({ headers, json: { rollupDataPoints: type === 'steps' ? [{ startTime: '2027-01-12T05:00:00Z', steps: { countSum: '1200' } }] : [] } });
+    if (url.pathname.endsWith(':exportExerciseTcx')) return r.fulfill({ headers, contentType: 'application/vnd.garmin.tcx+xml', body: ROUTE });
+    if (type === 'exercise' && granted === ALL) return r.fulfill({ headers, json: { dataPoints: [{ name: 'users/1/dataTypes/exercise/dataPoints/77', exercise: { exerciseType: 'WALKING', displayName: 'Walk', activeDuration: '1860s', exerciseMetadata: { hasGps: true }, interval: { startTime: '2027-01-12T03:30:00Z', endTime: '2027-01-12T04:01:00Z' }, metricsSummary: { caloriesKcal: 160, distanceMillimeters: '2400000' } } }] } });
+    if (type === 'hydration-log') return r.fulfill({ headers, json: days((i) => (i === 13 ? { hydrationLog: { amountConsumed: { millilitersSum: 750 } } } : {})) });
+    if (type === 'pairedDevices') return r.fulfill({ headers, json: { pairedDevices: [{ deviceType: 'TRACKER', deviceVersion: 'Fitbit Air', batteryLevel: 18, lastSyncTime: '2027-01-12T14:12:00Z' }] } });
+    if (type === 'irnProfile') return r.fulfill({ headers, json: { onboardingStatus: true, enrollmentStatus: true } });
+    if (type === 'profile') return r.fulfill({ headers, json: { age: 32, autoWalkingStrideLengthMm: 684 } });
     if (type === 'steps') return r.fulfill({ headers, json: days((i) => ({ steps: { countSum: String(6000 + i * 100) } })) });
     if (type === 'total-calories') return r.fulfill({ headers, json: days((i) => ({ totalCalories: { kcalSum: 2300 + i } })) });
     if (type === 'active-energy-burned') return r.fulfill({ headers, json: days(() => ({ activeEnergyBurned: { kcalSum: 0 } })) });
@@ -129,6 +142,29 @@ async function phone() {
   await steps.getByRole('cell', { name: '7,300' }).first().waitFor();
   await shot('3-vital');
   await steps.getByRole('button', { name: 'Close' }).click();
+
+  // The other permissions: the app says what is missing, and shows the new data once Google gives them
+  await page.getByText('8 permissions are missing.').first().waitFor();
+  await button('Allow at Google').first().waitFor();
+  granted = ALL;
+  await page.reload();
+  await tab('Vitals');
+  await button('Sync now').last().click();
+  await row('Water in Google Health').getByText('0.75').waitFor();
+  await page.getByText('permissions are missing').first().waitFor({ state: 'detached' });
+  await row('Irregular rhythm alerts').getByText('No alert', { exact: true }).waitFor();
+  await row('ECG readings').getByText('No data', { exact: true }).waitFor();
+  await page.getByText('Battery 18%').waitFor();
+  await page.getByText('Charge it before you sleep', { exact: false }).waitFor();
+  await page.getByText('Age 32, walking step 68 cm', { exact: false }).waitFor();
+  expect(await page.getByText('Given', { exact: true }).count() === 10, 'all ten permissions must be given');
+  await shot('3-vitals-all');
+  await row('Routes').click();
+  const routes = page.getByRole('dialog', { name: 'Routes' });
+  await routes.getByRole('img', { name: 'Shape of the route' }).waitFor();
+  await page.waitForTimeout(shots ? 3000 : 0);
+  await shot('3-route');
+  await routes.getByRole('button', { name: 'Close' }).click();
 
   // Train: another session, the 3D figure, a mistake, and a set by hand
   await tab('Train');

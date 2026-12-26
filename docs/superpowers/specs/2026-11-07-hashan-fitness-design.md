@@ -425,6 +425,13 @@ Thursday, full-body circuit
 - `googlehealth.activity_and_fitness.readonly`
 - `googlehealth.health_metrics_and_measurements.readonly`
 - `googlehealth.sleep.readonly`
+- `googlehealth.nutrition.readonly`: food and water logged in Google Health. Shown only, never added to the app's own log.
+- `googlehealth.location.readonly`: routes. The app keeps the shape in metres from the start, never the coordinates.
+- `googlehealth.mindfulness.readonly`: breathing and meditation sessions (API version v4beta).
+- `googlehealth.irn.readonly`: irregular rhythm alerts, and whether the check is turned on.
+- `googlehealth.ecg.readonly`: ECG results. The Fitbit Air is not on Google's list of ECG devices, so this normally stays empty.
+- `googlehealth.settings.readonly`: name, battery and last contact of the band.
+- `googlehealth.profile.readonly`: age and step length.
 - `openid email`, used to confirm the account matches `ALLOWED_EMAIL`
 
 ### Vercel functions (Node, in `api/`)

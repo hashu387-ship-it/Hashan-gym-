@@ -1,5 +1,5 @@
 /** Pure mapping from Google Health API v4 responses to per-day values. */
-import type { BandSession } from '../db/db';
+import type { BandSession, BandVitals, EcgReading } from '../db/db';
 import { riyadhDateOf } from '../logic/dates';
 
 export interface CivilDate { year: number; month: number; day: number }
@@ -21,6 +21,8 @@ export function civilRange(start: string, endExclusive: string) {
 
 type Num = string | number | undefined;
 
+interface Grams { gramsSum?: Num }
+
 interface RollupPoint {
   civilStartTime?: { date?: CivilDate };
   startTime?: string;
@@ -32,6 +34,8 @@ interface RollupPoint {
   sedentaryPeriod?: { durationSum?: string };
   heartRate?: { beatsPerMinuteMin?: Num; beatsPerMinuteAvg?: Num; beatsPerMinuteMax?: Num };
   activeMinutes?: { activeMinutesRollupByActivityLevel?: { activityLevel?: string; activeMinutesSum?: Num }[] };
+  hydrationLog?: { amountConsumed?: { millilitersSum?: Num } };
+  nutritionLog?: { energy?: { kcalSum?: Num }; totalCarbohydrate?: Grams; totalFat?: Grams; nutrients?: { nutrient?: string; quantity?: Grams }[] };
   activeZoneMinutes?: { sumInFatBurnHeartZone?: Num; sumInCardioHeartZone?: Num; sumInPeakHeartZone?: Num };
 }
 
@@ -87,6 +91,16 @@ export const mapZoneMinutes = (r: RollupResponse) =>
     const z = p.activeZoneMinutes;
     if (!z) return undefined;
     return { fatBurn: num(z.sumInFatBurnHeartZone) ?? 0, cardio: num(z.sumInCardioHeartZone) ?? 0, peak: num(z.sumInPeakHeartZone) ?? 0 };
+  });
+
+/** Food typed in the Google Health app. Without calories there is nothing to show. */
+export const mapFood = (r: RollupResponse) =>
+  perDay(r, ({ nutritionLog: f }) => {
+    const kcal = num(f?.energy?.kcalSum);
+    if (!f || kcal === undefined) return undefined;
+    const grams = { protein: f.nutrients?.find((x) => x.nutrient === 'PROTEIN')?.quantity, carbs: f.totalCarbohydrate, fat: f.totalFat };
+    const known = Object.entries(grams).flatMap(([k, g]) => (num(g?.gramsSum) === undefined ? [] : [[k, Math.round(num(g?.gramsSum)!)]]));
+    return { kcal: Math.round(kcal), ...(Object.fromEntries(known) as Omit<NonNullable<BandVitals['food']>, 'kcal'>) };
   });
 
 const pulse = (h: RollupPoint['heartRate']): [number, number, number] | undefined => {
@@ -162,7 +176,9 @@ export function mapWeight(r: ListResponse<WeightPoint>): Record<string, number> 
 }
 
 interface ExercisePoint {
+  name?: string;
   exercise?: {
+    exerciseMetadata?: { hasGps?: boolean };
     exerciseType?: string;
     displayName?: string;
     activeDuration?: string;
@@ -174,7 +190,7 @@ interface ExercisePoint {
 /** Workouts and walks the band noticed, oldest first in each day. */
 export function mapSessions(r: ListResponse<ExercisePoint>): Record<string, BandSession[]> {
   const out: Record<string, BandSession[]> = {};
-  for (const { exercise: e } of r.dataPoints ?? []) {
+  for (const { name, exercise: e } of r.dataPoints ?? []) {
     const { startTime, endTime, civilStartTime } = e?.interval ?? {};
     if (!e || !startTime || !endTime) continue;
     const day = civilStartTime?.date ? civilDate(civilStartTime.date) : riyadhDateOf(startTime);
@@ -190,10 +206,76 @@ export function mapSessions(r: ListResponse<ExercisePoint>): Record<string, Band
       ...(kcal !== undefined && { kcal: Math.round(kcal) }),
       ...(avgHr !== undefined && { avgHr: Math.round(avgHr) }),
       ...(mm !== undefined && { distanceM: Math.round(mm / 1000) }),
+      ...(e.exerciseMetadata?.hasGps && name && { gpsId: name.split('/').at(-1) }),
     });
   }
   for (const list of Object.values(out)) list.sort((a, b) => a.start.localeCompare(b.start));
   return out;
+}
+
+interface Span { startTime?: string; endTime?: string }
+
+/** Puts events on the Riyadh day they started, oldest first. */
+function byDay<P, T extends { at: string }>(r: ListResponse<P>, pick: (p: P) => T | undefined): Record<string, T[]> {
+  const out: Record<string, T[]> = {};
+  for (const p of r.dataPoints ?? []) {
+    const v = pick(p);
+    if (v) (out[riyadhDateOf(v.at)] ??= []).push(v);
+  }
+  for (const list of Object.values(out)) list.sort((a, b) => a.at.localeCompare(b.at));
+  return out;
+}
+
+const mapValues = <A, B>(o: Record<string, A>, f: (a: A) => B): Record<string, B> => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, f(v)]));
+
+interface EcgPoint { electrocardiogram?: { interval?: Span; resultClassification?: string; beatsPerMinuteAvg?: Num } }
+
+export const mapEcg = (r: ListResponse<EcgPoint>): Record<string, EcgReading[]> =>
+  byDay(r, ({ electrocardiogram: e }) => {
+    if (!e?.interval?.startTime) return undefined;
+    const bpm = num(e.beatsPerMinuteAvg);
+    return { at: e.interval.startTime, result: e.resultClassification ?? '', ...(bpm !== undefined && { bpm }) };
+  });
+
+interface RhythmPoint { irregularRhythmNotification?: { interval?: Span } }
+
+export const mapRhythm = (r: ListResponse<RhythmPoint>): Record<string, string[]> =>
+  mapValues(byDay(r, ({ irregularRhythmNotification: n }) => (n?.interval?.startTime ? { at: n.interval.startTime } : undefined)), (list) => list.map((x) => x.at));
+
+interface MindPoint {
+  mindfulnessSession?: { interval?: Span; pauseIntervals?: Span[]; heartRateSummary?: { startBeatsPerMinute?: Num; endBeatsPerMinute?: Num } };
+}
+
+/** Minutes without the pauses. A pause without an end lasted until the end of the session. */
+export const mapMind = (r: ListResponse<MindPoint>): Record<string, NonNullable<BandVitals['mind']>> =>
+  mapValues(byDay(r, ({ mindfulnessSession: m }) => {
+    const { startTime, endTime } = m?.interval ?? {};
+    if (!m || !startTime || !endTime) return undefined;
+    const ms = (a: string, b: string) => Date.parse(b) - Date.parse(a);
+    const paused = (m.pauseIntervals ?? []).reduce((sum, p) => sum + (p.startTime ? ms(p.startTime, p.endTime ?? endTime) : 0), 0);
+    const [from, to] = [num(m.heartRateSummary?.startBeatsPerMinute), num(m.heartRateSummary?.endBeatsPerMinute)];
+    return { at: startTime, ms: ms(startTime, endTime) - paused, pulse: from !== undefined && to !== undefined ? ([from, to] as [number, number]) : undefined };
+  }), (list) => {
+    const pulse = list.flatMap((x) => (x.pulse ? [x.pulse] : [])).at(-1);
+    return { sessions: list.length, minutes: Math.round(list.reduce((sum, x) => sum + x.ms, 0) / 60_000), ...(pulse && { pulse }) };
+  });
+
+const ROUTE_POINTS = 160;
+
+/**
+ * The shape of a route from a TCX file, as metres east and north of its start.
+ * Only the shape leaves this function, so the phone never stores where he was.
+ */
+export function routeShape(tcx: string): [number, number][] | undefined {
+  const places = [...tcx.matchAll(/<LatitudeDegrees>\s*(-?[\d.]+)\s*<\/LatitudeDegrees>\s*<LongitudeDegrees>\s*(-?[\d.]+)/g)].map((m) => [Number(m[1]), Number(m[2])]);
+  if (places.length < 2) return undefined;
+  const [lat0, lon0] = places[0];
+  const metres = 111_195;
+  const east = metres * Math.cos((lat0 * Math.PI) / 180);
+  const all = places.map(([lat, lon]): [number, number] => [Math.round((lon - lon0) * east), Math.round((lat - lat0) * metres)]);
+  if (all.every(([x, y]) => Math.hypot(x, y) < 20)) return undefined;
+  const step = Math.max(1, (all.length - 1) / (ROUTE_POINTS - 1));
+  return Array.from({ length: Math.min(all.length, ROUTE_POINTS) }, (_, i) => all[Math.round(i * step)]);
 }
 
 export interface SleepPoint {

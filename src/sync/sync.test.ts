@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { civilRange, mapCalories, mapRestingHr, mapSleep, mapSteps, mapStepsByHour } from './map';
 import { clearTokenCache, fetchBand, setRetryWait, SyncError } from './client';
-import { mapActiveMinutes, mapHeartByHalfHour, mapSessions, mapSum, mapWeight, mapZoneMinutes, seconds } from './map';
-import { METRICS, SCOPE_URL } from './metrics';
+import { mapActiveMinutes, mapEcg, mapFood, mapHeartByHalfHour, mapMind, mapRhythm, mapSessions, mapSum, mapWeight, mapZoneMinutes, routeShape, seconds } from './map';
+import { EXTRAS, METRICS, SCOPE_URL } from './metrics';
 import { HEALTH_SCOPES } from '../../api/_lib/handlers';
 
 // Shapes recorded from the Google Health API v4 reference (developers.google.com/health).
@@ -86,6 +86,34 @@ describe('mapping the other measurements', () => {
     expect(h[1]).toEqual([60, 72, 99]);
     expect(h[38]).toBeNull();
   });
+  it('reads food only when Google has calories for it', () => {
+    expect(mapFood({ rollupDataPoints: [
+      { ...at(5), nutritionLog: {} },
+      { ...at(6), nutritionLog: { energy: { kcalSum: 1540.4 }, totalFat: { gramsSum: 50 }, nutrients: [{ nutrient: 'PROTEIN', quantity: { gramsSum: 121.6 } }] } },
+    ] })).toEqual({ '2026-11-06': { kcal: 1540, protein: 122, fat: 50 } });
+  });
+  it('reads ECG results, rhythm alerts and breathing sessions', () => {
+    const interval = { startTime: '2026-11-05T21:30:00Z', endTime: '2026-11-05T21:45:00Z' };
+    expect(mapEcg({ dataPoints: [{ electrocardiogram: { interval, resultClassification: 'NORMAL_SINUS_RHYTHM', beatsPerMinuteAvg: '70' } }] }))
+      .toEqual({ '2026-11-06': [{ at: interval.startTime, result: 'NORMAL_SINUS_RHYTHM', bpm: 70 }] });
+    expect(mapRhythm({ dataPoints: [{ irregularRhythmNotification: { interval } }] })).toEqual({ '2026-11-06': [interval.startTime] });
+    expect(mapMind({ dataPoints: [
+      { mindfulnessSession: { interval, pauseIntervals: [{ startTime: '2026-11-05T21:40:00Z' }], heartRateSummary: { startBeatsPerMinute: '74', endBeatsPerMinute: '64' } } },
+      { mindfulnessSession: { interval: { startTime: '2026-11-06T05:00:00Z', endTime: '2026-11-06T05:05:00Z' } } },
+    ] })).toEqual({ '2026-11-06': { sessions: 2, minutes: 15, pulse: [74, 64] } });
+  });
+  it('keeps the shape of a route in metres and never the place', () => {
+    const point = (lat: number, lon: number) => `<Trackpoint><Position><LatitudeDegrees>${lat}</LatitudeDegrees><LongitudeDegrees>${lon}</LongitudeDegrees></Position></Trackpoint>`;
+    const shape = routeShape(point(24.7, 46.6) + point(24.701, 46.6) + point(24.701, 46.601))!;
+    expect(shape[0]).toEqual([0, 0]);
+    expect(shape[1]).toEqual([0, 111]);
+    expect(shape[2]).toEqual([101, 111]);
+    expect(routeShape('<Trackpoint></Trackpoint>')).toBeUndefined();
+    expect(routeShape(point(24.7, 46.6) + point(24.70001, 46.6))).toBeUndefined();
+    const long = routeShape(Array.from({ length: 3000 }, (_, i) => point(24.7 + i / 10000, 46.6)).join(''))!;
+    expect(long.length).toBeLessThanOrEqual(160);
+    expect(long.at(-1)![1]).toBeGreaterThan(33000);
+  });
   it('lists the workouts the band noticed', () => {
     expect(mapSessions({ dataPoints: [{ exercise: { exerciseType: 'WALKING', displayName: 'Walk', activeDuration: '1500s', interval: { startTime: '2026-11-06T16:00:00Z', endTime: '2026-11-06T16:30:00Z' }, metricsSummary: { caloriesKcal: 131.6, averageHeartRateBeatsPerMinute: '112' } } }] }))
       .toEqual({ '2026-11-06': [{ type: 'WALKING', name: 'Walk', start: '2026-11-06T16:00:00Z', end: '2026-11-06T16:30:00Z', minutes: 25, kcal: 132, avgHr: 112 }] });
@@ -115,6 +143,8 @@ describe('fetchBand', () => {
   it('asks only for permissions the sign-in requests', () => {
     expect(Object.values(SCOPE_URL).sort()).toEqual([...HEALTH_SCOPES].sort());
     expect(new Set(METRICS.map((m) => m.id)).size).toBe(METRICS.length);
+    expect(new Set([...METRICS, ...EXTRAS].map((m) => m.scope)).size).toBe(HEALTH_SCOPES.length);
+    expect(HEALTH_SCOPES.every((s) => s.endsWith('.readonly'))).toBe(true);
   });
 
   it('combines the measurements by date and reports each one', async () => {
@@ -127,7 +157,7 @@ describe('fetchBand', () => {
     });
     expect(days['2026-11-06']).toMatchObject({ steps: 3822, kcalBurned: 2187, restingHr: 58, sleep: { minutes: 398 } });
     expect(days['2026-11-07'].sleep?.minutes).toBe(380);
-    expect(report).toHaveLength(METRICS.length);
+    expect(report).toHaveLength(METRICS.length + EXTRAS.length);
     expect(report.find((r) => r.id === 'steps')).toMatchObject({ state: 'ok', latest: '2026-11-06' });
     expect(report.find((r) => r.id === 'hrv')).toMatchObject({ state: 'empty' });
     expect(calls.filter((c) => c.includes('/api/token'))).toHaveLength(1);
@@ -146,7 +176,40 @@ describe('fetchBand', () => {
     const state = Object.fromEntries(report.map((r) => [r.id, r.state]));
     expect(days['2026-11-06'].steps).toBe(3822);
     expect(days['2026-11-06'].kcalBurned).toBeUndefined();
-    expect(state).toMatchObject({ steps: 'ok', kcal: 'error', restingHr: 'no_permission', hrv: 'no_permission', sleep: 'ok' });
+    expect(state).toMatchObject({ steps: 'ok', kcal: 'error', restingHr: 'no_permission', hrv: 'no_permission', sleep: 'ok', water: 'no_permission', route: 'no_permission', device: 'no_permission' });
+  });
+
+  it('says that the sync failed when everything it may read fails', async () => {
+    const kind = await run((url) => (url === '/api/token' ? token({ scope: `openid ${SCOPE_URL.activity} ${SCOPE_URL.sleep}` }) : jsonRes(500, {}))).catch((e: SyncError) => e.kind);
+    expect(kind).toBe('google');
+  });
+
+  it('reads routes, the band, the rhythm check and the profile when they are allowed', async () => {
+    const calls: string[] = [];
+    const tcx = '<LatitudeDegrees>24.7</LatitudeDegrees><LongitudeDegrees>46.6</LongitudeDegrees><LatitudeDegrees>24.71</LatitudeDegrees><LongitudeDegrees>46.6</LongitudeDegrees>';
+    const walk = (id: string, hasGps: boolean) => ({ name: `users/1/dataTypes/exercise/dataPoints/${id}`, exercise: { displayName: 'Walk', exerciseMetadata: { hasGps }, interval: { startTime: `2026-11-06T0${id}:00:00Z`, endTime: `2026-11-06T0${id}:30:00Z` } } });
+    const { days, report } = await run((url) => {
+      calls.push(url);
+      if (url === '/api/token') return token({ scope: Object.values(SCOPE_URL).join(' ') });
+      if (url.includes(':exportExerciseTcx')) return new Response(tcx);
+      if (url.includes('/exercise/')) return jsonRes(200, { dataPoints: [walk('5', true), walk('7', false)] });
+      if (url.includes('/pairedDevices')) return jsonRes(200, { pairedDevices: [{ deviceType: 'SCALE', deviceVersion: 'Aria' }, { deviceType: 'TRACKER', deviceVersion: 'Fitbit Air', batteryLevel: 62, batteryStatus: 'Medium', lastSyncTime: '2026-11-07T07:50:00Z', macAddress: 'AA:BB' }] });
+      if (url.endsWith('/irnProfile')) return jsonRes(200, { onboardingStatus: true, enrollmentStatus: true });
+      if (url.endsWith('/profile')) return jsonRes(200, { age: 32, autoWalkingStrideLengthMm: 684 });
+      return google(url);
+    });
+    const of = (id: string) => report.find((r) => r.id === id);
+    expect(days['2026-11-06'].band?.sessions?.map((s) => s.route)).toEqual([[[0, 0], [0, 1112]], undefined]);
+    expect(calls.filter((c) => c.includes(':exportExerciseTcx'))).toEqual(['https://health.googleapis.com/v4/users/me/dataTypes/exercise/dataPoints/5:exportExerciseTcx?alt=media']);
+    expect(of('route')).toMatchObject({ state: 'ok', latest: '2026-11-06' });
+    expect(of('device')).toMatchObject({ state: 'ok', info: { name: 'Fitbit Air', battery: 62, seen: '2026-11-07T07:50:00Z' } });
+    expect(JSON.stringify(report)).not.toContain('AA:BB');
+    expect(of('rhythm')).toMatchObject({ state: 'empty', info: { on: true } });
+    expect(of('profile')).toMatchObject({ state: 'ok', info: { age: 32, walkCm: 68 } });
+    expect(calls.some((c) => c.startsWith('https://health.googleapis.com/v4beta/users/me/dataTypes/mindfulness-session/dataPoints:reconcile?'))).toBe(true);
+    const ecg = decodeURIComponent(calls.find((c) => c.includes('/electrocardiogram/'))!.replace(/\+/g, ' '));
+    expect(ecg).toContain('electrocardiogram.interval.start_time >= "2026-10-24T21:00:00.000Z"');
+    expect(ecg).not.toContain('<');
   });
 
   it('asks once more when Google is busy', async () => {

@@ -8,7 +8,7 @@ A phone web app for Hashan's fat-loss plan: 96 kg to 80 kg from Sunday 27 Decemb
 - **Train**: the session of the day from the first warm-up step to the last stretch. Every exercise has its own 3D figure with tempo, breathing, camera angles, muscle heat and common mistakes, and its sets, weight, plates, rest and warm-up sets. The live workout counts reps, runs the rest timer and speaks.
 - **Body**: muscle recovery, a body time machine from 96 to 80 kg, weigh-ins, check-in photos, strength, weekly averages and badges.
 - **Fuel**: water, meals with a one-tap usual breakfast, and a Sri Lankan / Indian delivery guide.
-- **Vitals**: 18 measurements from Fitbit through Google Health, each with its source, status and last check. Missing data is never shown as zero.
+- **Vitals**: 18 measurements from Fitbit through Google Health, each with its source, status and last check. Missing data is never shown as zero. Also routes (only their shape), irregular rhythm alerts, ECG results, food, water and mindfulness from Google Health, and the battery of the band. Ten read-only permissions; the app shows which ones are missing.
 - **Settings**: Tamil, bigger text, voice coach, Fitbit, backup, calendar reminders, targets, and the full written plan.
 
 Plan document: [`docs/health-plan.md`](docs/health-plan.md) (Tamil: [`docs/health-plan.ta.md`](docs/health-plan.ta.md)). Fitbit setup: [`docs/google-health-setup.md`](docs/google-health-setup.md). Design: [`docs/superpowers/specs/2026-11-07-hashan-fitness-design.md`](docs/superpowers/specs/2026-11-07-hashan-fitness-design.md).

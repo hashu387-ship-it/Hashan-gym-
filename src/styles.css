@@ -396,6 +396,25 @@ th { color: var(--muted); font-weight: 600; }
 .sync-card { border-radius: 22px; padding: 16px; background: var(--tint); }
 .sync-card .btn.soft, .note:not(.plain) > .btn.soft { background: var(--sheet); }
 .sync-line { text-align: center; max-width: none; }
+/* The band: a small battery with the same words beside it, so colour is never the only sign */
+.band-line { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+.band-line strong { flex-basis: 100%; }
+.battery { position: relative; display: inline-flex; align-items: center; gap: 8px; }
+.battery::before { content: ''; width: 34px; height: 16px; border: 2px solid var(--muted); border-radius: 5px; box-shadow: 3px 0 0 -1px var(--muted); }
+.battery i { position: absolute; left: 4px; height: 8px; border-radius: 2px; background: var(--good); }
+.battery.low i { background: var(--hot); }
+
+/* A route lies on the ground and is drawn once */
+.rows > li.with-route { flex-wrap: wrap; }
+.rows li > .route { display: block; flex: 1 0 100%; }
+.route { height: 230px; perspective: 620px; overflow: hidden; border-radius: 18px; background: radial-gradient(120% 90% at 50% 100%, color-mix(in oklab, var(--hot) 22%, var(--tint)), var(--tint) 70%); }
+.route svg { display: block; width: 100%; height: 100%; overflow: visible; transform: rotateX(48deg); }
+.route path { fill: none; stroke-linecap: round; stroke-linejoin: round; stroke-width: 7; }
+.route-shade { stroke: var(--shade); translate: 0 9px; }
+.route-line { stroke: var(--go); stroke-dasharray: 1; animation: draw 2.6s var(--ease) both; }
+.route circle { stroke: var(--sheet); stroke-width: 3; }
+.route-start { fill: var(--good); }
+.route-end { fill: var(--hot); }
 
 /* Fuel */
 .glasses { display: flex; flex-wrap: wrap; gap: 6px; }

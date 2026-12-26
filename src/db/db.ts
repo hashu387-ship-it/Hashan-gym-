@@ -29,7 +29,14 @@ export interface BandSession {
   kcal?: number;
   avgHr?: number;
   distanceM?: number;
+  /** Google's number for a workout recorded with GPS, to ask for its route. */
+  gpsId?: string;
+  /** Shape of the route: metres east and north of the start. The place itself is never saved. */
+  route?: [number, number][];
 }
+
+/** One ECG reading, with Google's own word for the result. */
+export interface EcgReading { at: string; result: string; bpm?: number }
 
 /** Everything else the band measures in a day. A missing field means no data, never zero. */
 export interface BandVitals {
@@ -48,6 +55,14 @@ export interface BandVitals {
   /** Weight found in Google Health. Shown only; Friday weigh-ins stay yours. */
   scaleKg?: number;
   sessions?: BandSession[];
+  /** Water and food typed in the Google Health app. Shown only, never added to the log of this app. */
+  waterMl?: number;
+  food?: { kcal: number; protein?: number; carbs?: number; fat?: number };
+  /** Breathing and meditation. The pulse is the one at the start and the end of the last session. */
+  mind?: { sessions: number; minutes: number; pulse?: [number, number] };
+  ecg?: EcgReading[];
+  /** Start times of irregular rhythm alerts. */
+  rhythm?: string[];
   /** Steps in each hour of the day. Null means no data for that hour. */
   stepsByHour?: (number | null)[];
   /** Lowest, average and highest pulse in each half hour. */
@@ -91,6 +106,21 @@ export interface SyncRecord {
   okAt?: string;
   /** Newest day with a value. */
   latest?: string;
+  info?: SyncInfo;
+}
+
+/** Facts that belong to the account and not to a day. */
+export interface SyncInfo {
+  /** Irregular rhythm check: turned on in the Google Health app. */
+  on?: boolean;
+  /** The band: name, battery in percent, and when the phone last heard from it. */
+  name?: string;
+  battery?: number;
+  seen?: string;
+  /** The profile. */
+  age?: number;
+  walkCm?: number;
+  runCm?: number;
 }
 
 export interface Adjustment {

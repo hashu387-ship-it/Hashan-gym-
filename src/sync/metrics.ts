@@ -6,23 +6,31 @@
 import type { BandDay } from '../db/queries';
 import type { BandVitals } from '../db/db';
 import {
-  mapActiveMinutes, mapCalories, mapDailyList, mapHeart, mapRestingHr, mapSessions, mapSleep, mapSteps, mapSum, mapWeight, mapZoneMinutes, seconds,
+  mapActiveMinutes, mapCalories, mapDailyList, mapEcg, mapFood, mapHeart, mapMind, mapRestingHr, mapRhythm, mapSessions, mapSleep, mapSteps, mapSum, mapWeight, mapZoneMinutes, seconds,
   total, type ListResponse, type RollupResponse,
 } from './map';
 
-export type ScopeId = 'activity' | 'measurements' | 'sleep';
+export type ScopeId = 'activity' | 'measurements' | 'sleep' | 'nutrition' | 'location' | 'mindfulness' | 'rhythm' | 'ecg' | 'settings' | 'profile';
 
 const SCOPE = 'https://www.googleapis.com/auth/googlehealth.';
-/** The three read-only permissions the app asks for (see api/_lib/handlers.ts). */
+/** The read-only permissions the app asks for (see api/_lib/handlers.ts). */
 export const SCOPE_URL: Record<ScopeId, string> = {
   activity: `${SCOPE}activity_and_fitness.readonly`,
   measurements: `${SCOPE}health_metrics_and_measurements.readonly`,
   sleep: `${SCOPE}sleep.readonly`,
+  nutrition: `${SCOPE}nutrition.readonly`,
+  location: `${SCOPE}location.readonly`,
+  mindfulness: `${SCOPE}mindfulness.readonly`,
+  rhythm: `${SCOPE}irn.readonly`,
+  ecg: `${SCOPE}ecg.readonly`,
+  settings: `${SCOPE}settings.readonly`,
+  profile: `${SCOPE}profile.readonly`,
 };
 
 export type MetricId =
   | 'steps' | 'kcal' | 'activeKcal' | 'distance' | 'floors' | 'activeMin' | 'zoneMin' | 'sedentary' | 'sessions' | 'vo2'
-  | 'heart' | 'restingHr' | 'hrv' | 'spo2' | 'breaths' | 'skinTemp' | 'scale' | 'sleep';
+  | 'heart' | 'restingHr' | 'hrv' | 'spo2' | 'breaths' | 'skinTemp' | 'scale' | 'sleep'
+  | 'water' | 'food' | 'mind' | 'rhythm' | 'ecg' | 'route';
 
 type Days = Record<string, BandDay>;
 
@@ -35,6 +43,10 @@ export interface Metric {
   via: 'daily' | 'list' | 'reconcile';
   /** The field the date filter looks at. */
   filter?: string;
+  /** Google filters ECG by its start only, and by the exact time. */
+  since?: boolean;
+  /** Not in the stable version of the API yet. */
+  beta?: boolean;
   pageSize?: number;
   read: (r: never) => Days;
 }
@@ -81,7 +93,19 @@ export const METRICS: Metric[] = [
   { id: 'scale', type: 'weight', scope: 'measurements', via: 'list', filter: 'weight.sample_time.civil_time', pageSize: 100, read: ((r: ListResponse<never>) => toDays(mapWeight(r), band('scaleKg'))) as Metric['read'] },
   { id: 'sessions', type: 'exercise', scope: 'activity', via: 'list', filter: 'exercise.interval.civil_start_time', pageSize: 25, read: ((r: ListResponse<never>) => toDays(mapSessions(r), band('sessions'))) as Metric['read'] },
   { id: 'sleep', type: 'sleep', scope: 'sleep', via: 'reconcile', filter: 'sleep.interval.civil_end_time', pageSize: 25, read: ((r: ListResponse<never>) => toDays(mapSleep(r), (sleep) => ({ sleep }))) as Metric['read'] },
+  daily('water', 'hydration-log', 'nutrition', (r) => toDays(mapSum(r, (p) => p.hydrationLog?.amountConsumed?.millilitersSum), band('waterMl'))),
+  daily('food', 'nutrition-log', 'nutrition', (r) => toDays(mapFood(r), band('food'))),
+  { id: 'mind', type: 'mindfulness-session', scope: 'mindfulness', via: 'reconcile', beta: true, filter: 'mindfulness_session.interval.civil_start_time', read: ((r: ListResponse<never>) => toDays(mapMind(r), band('mind'))) as Metric['read'] },
+  { id: 'rhythm', type: 'irregular-rhythm-notification', scope: 'rhythm', via: 'list', filter: 'irregular_rhythm_notification.interval.civil_start_time', read: ((r: ListResponse<never>) => toDays(mapRhythm(r), band('rhythm'))) as Metric['read'] },
+  { id: 'ecg', type: 'electrocardiogram', scope: 'ecg', via: 'list', since: true, filter: 'electrocardiogram.interval.start_time', pageSize: 10, read: ((r: ListResponse<never>) => toDays(mapEcg(r), band('ecg'))) as Metric['read'] },
 ];
+
+/** Read after the measurements: the routes of the walks that were found, the band itself and the profile. */
+export const EXTRAS = [
+  { id: 'route', scope: 'location' },
+  { id: 'device', scope: 'settings' },
+  { id: 'profile', scope: 'profile' },
+] as const;
 
 function round(v: unknown, digits = 0): number | undefined {
   if (v === undefined || v === null || v === '') return undefined;

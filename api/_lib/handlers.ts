@@ -11,11 +11,19 @@ export interface Env {
 
 export type Fetch = typeof fetch;
 
+/** Every read-only permission of Google Health that says something about this plan. Never a writing one. */
 export const HEALTH_SCOPES = [
-  'https://www.googleapis.com/auth/googlehealth.activity_and_fitness.readonly',
-  'https://www.googleapis.com/auth/googlehealth.health_metrics_and_measurements.readonly',
-  'https://www.googleapis.com/auth/googlehealth.sleep.readonly',
-];
+  'activity_and_fitness',
+  'health_metrics_and_measurements',
+  'sleep',
+  'nutrition',
+  'location',
+  'mindfulness',
+  'irn',
+  'ecg',
+  'settings',
+  'profile',
+].map((name) => `https://www.googleapis.com/auth/googlehealth.${name}.readonly`);
 export const SCOPES = [...HEALTH_SCOPES, 'openid', 'email'];
 
 const AUTH_URL = 'https://accounts.google.com/o/oauth2/v2/auth';
@@ -142,7 +150,7 @@ export async function authCallback(req: Request, env: Env, fetchFn: Fetch, now =
   const rtCookie = await seal({ kind: 'rt', rt: tok.refresh_token } satisfies RtCookie, env.encKey);
   const pairCode = await seal({ kind: 'pair', rt: tok.refresh_token, exp: now + PAIR_TTL_MS } satisfies PairCode, env.encKey);
   const notes = ['Your Fitbit Air data will now sync into Hashan Fit.'];
-  if (missing.length) notes.push('Some permissions were not ticked, so some data (steps, heart rate or sleep) will be missing. Connect again and tick every box to fix it.');
+  if (missing.length) notes.push('Some permissions were not ticked, so some data will be missing. Connect again and tick every box to fix it.');
   return page(200, 'Fitbit connected', notes, {
     appUrl: `${appUrl}?connected=1`,
     pairCode,

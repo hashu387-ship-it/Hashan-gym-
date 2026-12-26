@@ -84,7 +84,12 @@ export async function applyBandData(updates: Record<string, BandDay>, db: FitDB 
       if (u.kcalBurned !== undefined && day.kcalBurned?.source !== 'manual') day.kcalBurned = { value: u.kcalBurned, source: 'band' };
       if (u.restingHr !== undefined && day.restingHr?.source !== 'manual') day.restingHr = { value: u.restingHr, source: 'band' };
       if (u.sleep !== undefined && day.sleep?.source !== 'manual') day.sleep = { ...u.sleep, source: 'band' };
-      if (u.band) day.band = { ...day.band, ...u.band };
+      if (u.band) {
+        // A route that was read once stays, also when it could not be read this time.
+        const routes = new Map(day.band?.sessions?.map((s) => [s.start, s.route]));
+        const sessions = u.band.sessions?.map((s) => (s.route || !routes.get(s.start) ? s : { ...s, route: routes.get(s.start) }));
+        day.band = { ...day.band, ...u.band, ...(sessions && { sessions }) };
+      }
       await db.days.put(day);
       changed++;
     }
@@ -101,6 +106,7 @@ export async function saveSyncReport(report: Omit<SyncRecord, 'okAt'>[], db: Fit
         ...r,
         okAt: r.state === 'ok' ? r.checkedAt : before?.okAt,
         latest: r.latest ?? before?.latest,
+        info: r.info ?? before?.info,
       });
     }
   });

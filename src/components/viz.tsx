@@ -170,6 +170,30 @@ export function Split({ label, parts }: { label: string; parts: Part[] }) {
   );
 }
 
+const ROUTE_SIZE = 260;
+
+/** The shape of a walk or run, lying on the ground like a ribbon. North is up. There is no map, because the place is not known. */
+export function RouteShape({ points, label }: { points: [number, number][]; label: string }) {
+  const [xs, ys] = [points.map((p) => p[0]), points.map((p) => -p[1])];
+  const [left, top] = [Math.min(...xs), Math.min(...ys)];
+  const [w, h] = [Math.max(...xs) - left, Math.max(...ys) - top];
+  const scale = ROUTE_SIZE / Math.max(w, h, 1);
+  const at = xs.map((x, i) => [(x - left - w / 2) * scale, (ys[i] - top - h / 2) * scale]);
+  const d = `M${at.map((p) => p.map((v) => v.toFixed(1)).join(' ')).join('L')}`;
+  const pad = 22;
+  const [bw, bh] = [w * scale + pad * 2, h * scale + pad * 2];
+  return (
+    <div className="route" role="img" aria-label={label}>
+      <svg viewBox={`${-bw / 2} ${-bh / 2} ${bw} ${bh}`} aria-hidden="true">
+        <path className="route-shade" d={d} />
+        <path className="route-line" d={d} pathLength={1} />
+        <circle className="route-start" cx={at[0][0]} cy={at[0][1]} r="6" />
+        <circle className="route-end" cx={at.at(-1)![0]} cy={at.at(-1)![1]} r="7" />
+      </svg>
+    </div>
+  );
+}
+
 export interface Point { date: string; value: number }
 
 /** Weigh-ins or strength over time, with the plan as a dashed line. */
